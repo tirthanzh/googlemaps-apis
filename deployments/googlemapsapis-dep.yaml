@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: smart-crawler
+    kind: googlemapsapis
+  name: googlemapsapis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: smart-crawler
+      kind: googlemapsapis
+  template:
+    metadata:
+      labels:
+        app: smart-crawler
+        kind: googlemapsapis
+    spec:
+      containers:
+        - name: googlemapsapis
+          image: 192.168.202.50/crawler/api/googlemapsapis
+          imagePullPolicy: Always
+          livenessProbe:
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            tcpSocket:
+              port: 5174
+            timeoutSeconds: 5
+          ports:
+            - containerPort: 5174
+              name: api
+          volumeMounts:
+            - mountPath: /app/config.ini
+              name: config
+              subPath: config.ini
+            - mountPath: /app/logging.yaml
+              name: config
+              subPath: logging.yaml
+      volumes:
+        - configMap:
+            name: config-googlemapsapis
+          name: config
