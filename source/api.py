@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from uvicorn import run
 from dotenv import load_dotenv
+from typing import Dict, Any
 
 load_dotenv()
 import os
@@ -31,9 +32,11 @@ async def route_categoryId(url: str):
     return (await googlemapsapis.getListentityPhotos(url))["category_ids"]
 
 
-@app.get("/search_places", tags=["Place"], name="Search places by keyword")
-async def route_search_place(keyword: str):
-    return await googlemapsapis.searchByKeyword(keyword)
+@app.post("/search_places", tags=["Place"], name="Search places by keyword")
+async def route_search_place(
+    keyword: str, place_specific: str = None, next_cursor: Dict[str, Any] = None
+):
+    return await googlemapsapis.search(keyword, place_specific, next_cursor)
 
 
 run(app, host="0.0.0.0", port=int(os.getenv("PORT")))
