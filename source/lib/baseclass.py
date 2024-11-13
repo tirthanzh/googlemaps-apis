@@ -2,6 +2,7 @@ from httpx import AsyncClient, Response, Timeout
 import re
 from bs4 import BeautifulSoup
 from datetime import datetime
+from math import radians, sin, cos, sqrt, atan2
 
 
 class BaseClass:
@@ -87,3 +88,24 @@ class BaseClass:
     def convertTimeRange(time_list):
         start_hour, start_minute, end_hour, end_minute = time_list
         return f"{start_hour:02}.{start_minute:02}-{end_hour:02}.{end_minute:02}"
+
+    @staticmethod
+    def haversine_distance(lat1, lon1, lat2, lon2):
+        R = 6371  # Radius bumi dalam kilometer
+        d_lat = radians(lat2 - lat1)
+        d_lon = radians(lon2 - lon1)
+        lat1 = radians(lat1)
+        lat2 = radians(lat2)
+
+        a = sin(d_lat / 2) ** 2 + cos(lat1) * cos(lat2) * sin(d_lon / 2) ** 2
+        c = 2 * atan2(sqrt(a), sqrt(1 - a))
+        return R * c  # Hasil dalam kilometer
+
+    @staticmethod
+    def sort_by_distance(items, target_lat, target_lon):
+        return sorted(
+            items,
+            key=lambda item: BaseClass.haversine_distance(
+                item["coordinate"][0], item["coordinate"][1], target_lat, target_lon
+            ),
+        )

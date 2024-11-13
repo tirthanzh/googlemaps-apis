@@ -1,7 +1,7 @@
 from .baseclass import BaseClass, re
 import jmespath
 from json import loads
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, unquote_plus
 from time import time
 from ..helper.fs import FilePack
 
@@ -47,9 +47,16 @@ class Places(BaseClass):
             return await self.searchFetchWithCursor(next_cursor)
         if place_specific:
             return await self.searchInSpecificPlace(place_specific, keyword)
-        requiredInput = await self.extractFirstHtmlSearch(
-            f"https://www.google.com/maps/search/{quote_plus(keyword)}", keyword
-        )
+        if m := re.search(
+            r"^http(s)?://.*/maps/place/([^/]+).+/data=!.+\?entry=", keyword
+        ):
+            k = unquote_plus(m.group(2))
+            link = keyword.replace("/place/", "/search/")
+            requiredInput = await self.extractFirstHtmlSearch(link, k)
+        else:
+            requiredInput = await self.extractFirstHtmlSearch(
+                f"https://www.google.com/maps/search/{quote_plus(keyword)}", keyword
+            )
         return requiredInput
 
     async def searchInSpecificPlace(self, placeKeyword: str, keyword: str):
@@ -57,20 +64,27 @@ class Places(BaseClass):
         if len(detailRequired) == 0:
             return {"error": "place not found"}
         detailRequired = detailRequired[0]
-        print(detailRequired)
 
         sets = {
-            6: f"2s{quote_plus(detailRequired['address'])}",
+            6: f"2s{quote_plus(detailRequired['name'] + ', ' + detailRequired['address'])}",
             7: f"3s{detailRequired['item_id']}",
             9: f"1d{detailRequired['coordinate'][1]}",
-            10: f"{detailRequired['coordinate'][0]}",
+            10: f"2d{detailRequired['coordinate'][0]}",
         }
         pb = self.setModifedPb(templatePbSearchSecificPlaceFirst, sets)
-        return await self.extractFirstHtmlSearch(
-            f"https://www.google.com/maps/search/{quote_plus(keyword)}/@{','.join(str(round(cor, 7)) for cor in detailRequired['coordinate'])},12z/data={pb}?entry=ttu&g_ep=EgoyMDI0MTAyOS4wIKXMDSoASAFQAw%3D%3D",
-            keyword,
-            sets,
+        search_link = f"https://www.google.com/maps/search/{quote_plus(keyword)}/@{','.join(str(round(cor, 7)) for cor in detailRequired['coordinate'])},5z/data={pb}"
+        result = {
+            "nearyby": {"search_link": search_link, **detailRequired},
+            **await self.extractFirstHtmlSearch(
+                search_link,
+                keyword,
+                sets,
+            ),
+        }
+        result["items"] = BaseClass.sort_by_distance(
+            result["items"], *detailRequired["coordinate"]
         )
+        return result
 
     async def searchFetchWithCursor(self, next_cursor: dict):
         params = {
@@ -84,7 +98,6 @@ class Places(BaseClass):
         res = await self.req.get(
             "https://www.google.com/search", params=params, headers=headers
         )
-        print(res.status_code)
         output = loads(loads((await res.aread()).decode()[0:-6])["d"][5:])
         splitedPb = next_cursor["replace"]["pb"].split("!")
         if next_cursor["type"] == 1:
@@ -110,9 +123,10 @@ class Places(BaseClass):
                 "next_cursor": None,
             }
 
-    async def extractFirstHtmlSearch(self, url: str, keyword: str, setsSpecific=None):
+    async def extractFirstHtmlSearch(
+        self, url: str, keyword: str = None, setsSpecific=None
+    ):
         res = await self.req.get(url, headers=headers)
-        print(res.status_code)
         html = (await res.aread()).decode()
 
         kei = html.split("kEI='", 1)[-1].split("';", 1)[0]
@@ -124,25 +138,15 @@ class Places(BaseClass):
             )[0]
         )
         FilePack("temp/initial.json", "w").wjson(initialData, 2)
-        output = loads(initialData[3][2][5:])
-        items = self.extractSearch(output)
+        try:
+            output = loads(initialData[3][2][5:])
+            items = self.extractSearch(output)
+        except:
+            output = loads(initialData[3][6][5:])
+            items = self.extractSearch(output, True)
+        FilePack("temp/output.json", "w").wjson(output, 2)
         next_cursor = None
         if len(items) >= 20:
-            # if setsSpecific:
-            #     type = 2
-            #     sets = {
-            #         3: f"1d{initialData[0][0][0]}",
-            #         4: f"2d{initialData[0][0][1]}",
-            #         5: f"3d{initialData[0][0][2]}",
-            #         115: f"1s{kei}",
-            #         232: f"2s{quote_plus(keyword)}",
-            #         233: f"3s{setsSpecific[7]}",
-            #     }
-            #     pb = self.setModifedPb(
-            #         templatePbSearchSecificPlace,
-            #         sets,
-            #     )
-            # else:
             type = 1
             sets = {
                 3: f"1d{initialData[0][0][0]}",
@@ -165,7 +169,6 @@ class Places(BaseClass):
                 },
             }
         if setsSpecific:
-            print("setted")
             next_cursor = None
         return {
             "items": items,
@@ -174,53 +177,95 @@ class Places(BaseClass):
         }
 
     @staticmethod
-    def extractSearch(data: list):
+    def extractSearch(data: list, isSingleResult=False):
         result = []
-        for i, item in enumerate(data[0][1]):
-            try:
-                item = item[14]
-                res = jmespath.search(
-                    """
-                    {
-                        name: @[11],
-                        address: join(`, `, @[2]),
-                        item_id: @[227][0][0],
-                        search_path: @[227][0][3],
-                        place_id: @[227][0][4],
-                        coordinate: [@[9][2], @[9][3]],
-                        review_count: @[4][8],
-                        rating_star: @[4][7],
-                        region: @[30]
-                    }
-                    """,
-                    item,
-                )
-                pb = BaseClass.setModifedPb(
-                    templatePbSearchDetail,
-                    {
-                        3: quote_plus(f"1s{res['item_id']}"),
-                        5: quote_plus(f"3d{round(res['coordinate'][0], 7)}"),
-                        6: quote_plus(f"4d{round(res['coordinate'][1], 7)}"),
-                        7: quote_plus(f"16s{res['search_path']}").replace("/", "%2F"),
-                        8: quote_plus(f"19s{res['place_id']}"),
-                    },
-                )
-                res["url"] = (
-                    f"https://www.google.com/maps/place/{quote_plus(res['name'])}/data={pb}?authuser=0&hl=id&rclk=1"
-                )
-                result.append(res)
-            except Exception as err:
-                print(f"error in {i}: {err}")
+        if isSingleResult:
+            item = data[6]
+            res = jmespath.search(
+                """
+                {
+                    name: @[11],
+                    address: join(`, `, @[2]),
+                    item_id: @[227][0][0],
+                    search_path: @[227][0][3],
+                    place_id: @[227][0][4],
+                    coordinate: [@[9][2], @[9][3]],
+                    review_count: @[4][8],
+                    rating_star: @[4][7],
+                    region: @[30]
+                }
+                """,
+                item,
+            )
+            pb = BaseClass.setModifedPb(
+                templatePbSearchDetail,
+                {
+                    3: quote_plus(f"1s{res['item_id']}"),
+                    5: quote_plus(f"3d{round(res['coordinate'][0], 7)}"),
+                    6: quote_plus(f"4d{round(res['coordinate'][1], 7)}"),
+                    7: quote_plus(f"16s{res['search_path']}").replace("/", "%2F"),
+                    8: quote_plus(f"19s{res['place_id']}"),
+                },
+            )
+            res["url"] = (
+                f"https://www.google.com/maps/place/{quote_plus(res['name'])}/data={pb}?authuser=0&hl=id&rclk=1"
+            )
+            result.append(res)
+        else:
+            for i, item in enumerate(data[0][1]):
+                try:
+                    item = item[14]
+                    res = jmespath.search(
+                        """
+                        {
+                            name: @[11],
+                            address: join(`, `, @[2]),
+                            item_id: @[227][0][0],
+                            search_path: @[227][0][3],
+                            place_id: @[227][0][4],
+                            coordinate: [@[9][2], @[9][3]],
+                            review_count: @[4][8],
+                            rating_star: @[4][7],
+                            region: @[30]
+                        }
+                        """,
+                        item,
+                    )
+                    pb = BaseClass.setModifedPb(
+                        templatePbSearchDetail,
+                        {
+                            3: quote_plus(f"1s{res['item_id']}"),
+                            5: quote_plus(f"3d{round(res['coordinate'][0], 7)}"),
+                            6: quote_plus(f"4d{round(res['coordinate'][1], 7)}"),
+                            7: quote_plus(f"16s{res['search_path']}").replace(
+                                "/", "%2F"
+                            ),
+                            8: quote_plus(f"19s{res['place_id']}"),
+                        },
+                    )
+                    res["url"] = (
+                        f"https://www.google.com/maps/place/{quote_plus(res['name'])}/data={pb}?authuser=0&hl=id&rclk=1"
+                    )
+                    result.append(res)
+                except:
+                    pass
 
         return result
 
     async def main(self):
         self.init()
         self.comparePb(
-            "!4m8!1m3!1d506994.7574777184!2d107.3958961!3d-6.9029743!3m2!1i1024!2i768!4f13.1!7i20!8i40!10b1!12m37!1m2!18b1!30b1!2m3!5m1!6e2!20e3!6m13!4b1!49b1!63m0!66b1!74i150000!75b1!85b1!89b1!91b1!114b1!149b1!196b1!206b1!10b1!12b1!13b1!14b1!16b1!17m1!3e1!20m4!5e2!6b1!8b1!14b1!46m1!1b0!94b1!96b1!19m4!2m3!1i360!2i120!4i8!20m57!2m2!1i203!2i100!3m2!2i4!5b1!6m6!1m2!1i86!2i86!1m2!1i408!2i240!7m42!1m3!1e1!2b0!3e3!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e10!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e9!2b1!3e2!1m3!1e10!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e4!2b1!4b1!9b0!22m2!1sO8MsZ4-eCpeVseMP2-qkkQQ!7e81!24m108!1m29!13m9!2b1!3b1!4b1!6i1!8b1!9b1!14b1!20b1!25b1!18m18!3b1!4b1!5b1!6b1!13b1!14b1!17b1!21b1!22b1!25b1!27m1!1b0!28b0!32b0!33m1!1b1!34b0!36e1!5m5!2b1!5b1!6b1!7b1!10b1!10m1!8e3!11m1!3e1!14m1!3b1!17b1!20m2!1e3!1e6!24b1!25b1!26b1!29b1!30m1!2b1!36b1!39m3!2m2!2i1!3i1!43b1!52b1!54m1!1b1!55b1!56m1!1b1!65m5!3m4!1m3!1m2!1i224!2i298!71b1!72m19!1m5!1b1!2b1!3b1!5b1!7b1!4b1!8m10!1m6!4m1!1e1!4m1!1e3!4m1!1e4!3sother_user_reviews!6m1!1e1!9b1!89b1!98m3!1b1!2b1!3b1!103b1!113b1!114m3!1b1!2m1!1b1!117b1!122m1!1b1!125b0!126b1!127b1!26m4!2m3!1i80!2i92!4i8!27m5!2sBandung,+Kota+Bandung,+Jawa+Barat!3s0x2e68e6398252477f:0x146a1f93d3e815b2!4m2!3d-6.9174639!4d107.6191228!30m28!1m6!1m2!1i0!2i0!2m2!1i530!2i768!1m6!1m2!1i974!2i0!2m2!1i1024!2i768!1m6!1m2!1i0!2i0!2m2!1i1024!2i20!1m6!1m2!1i0!2i748!2m2!1i1024!2i768!34m19!2b1!3b1!4b1!6b1!7b1!8m6!1b1!3b1!4b1!5b1!6b1!7b1!9b1!12b1!14b1!20b1!23b1!25b1!26b1!37m1!1e81!42b1!46m1!1e9!47m0!49m9!3b1!6m2!1b1!2b1!7m2!1e3!2b1!8b1!9b1!50m25!1m21!2m7!1u3!4sBuka+sekarang!5e1!9s0ahUKEwjMjp2zrMqJAxUBSGwGHQ8CBf8Q_KkBCKYHKBY!10m2!3m1!1e1!2m7!1u2!4sRating+tertinggi!5e1!9s0ahUKEwjMjp2zrMqJAxUBSGwGHQ8CBf8Q_KkBCKcHKBc!10m2!2m1!1e1!3m1!1u3!3m1!1u2!4BIAE!2e2!3m1!3b1!59BQ2dBd0Fn!61b1!67m3!7b1!10b1!14b0!69i711",
-            # "!4m8!1m3!1d506994.7574777184!2d107.3958961!3d-6.9029743!3m2!1i1024!2i768!4f13.1!7i20!8i20!10b1!12m37!1m2!18b1!30b1!2m3!5m1!6e2!20e3!6m13!4b1!49b1!63m0!66b1!74i150000!75b1!85b1!89b1!91b1!114b1!149b1!196b1!206b1!10b1!12b1!13b1!14b1!16b1!17m1!3e1!20m4!5e2!6b1!8b1!14b1!46m1!1b0!94b1!96b1!19m4!2m3!1i360!2i120!4i8!20m57!2m2!1i203!2i100!3m2!2i4!5b1!6m6!1m2!1i86!2i86!1m2!1i408!2i240!7m42!1m3!1e1!2b0!3e3!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e10!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e9!2b1!3e2!1m3!1e10!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e4!2b1!4b1!9b0!22m2!1sO8MsZ4-eCpeVseMP2-qkkQQ!7e81!24m108!1m29!13m9!2b1!3b1!4b1!6i1!8b1!9b1!14b1!20b1!25b1!18m18!3b1!4b1!5b1!6b1!13b1!14b1!17b1!21b1!22b1!25b1!27m1!1b0!28b0!32b0!33m1!1b1!34b0!36e1!5m5!2b1!5b1!6b1!7b1!10b1!10m1!8e3!11m1!3e1!14m1!3b1!17b1!20m2!1e3!1e6!24b1!25b1!26b1!29b1!30m1!2b1!36b1!39m3!2m2!2i1!3i1!43b1!52b1!54m1!1b1!55b1!56m1!1b1!65m5!3m4!1m3!1m2!1i224!2i298!71b1!72m19!1m5!1b1!2b1!3b1!5b1!7b1!4b1!8m10!1m6!4m1!1e1!4m1!1e3!4m1!1e4!3sother_user_reviews!6m1!1e1!9b1!89b1!98m3!1b1!2b1!3b1!103b1!113b1!114m3!1b1!2m1!1b1!117b1!122m1!1b1!125b0!126b1!127b1!26m4!2m3!1i80!2i92!4i8!27m5!2sBandung,+Kota+Bandung,+Jawa+Barat!3s0x2e68e6398252477f:0x146a1f93d3e815b2!4m2!3d-6.9174639!4d107.6191228!30m28!1m6!1m2!1i0!2i0!2m2!1i530!2i768!1m6!1m2!1i974!2i0!2m2!1i1024!2i768!1m6!1m2!1i0!2i0!2m2!1i1024!2i20!1m6!1m2!1i0!2i748!2m2!1i1024!2i768!34m19!2b1!3b1!4b1!6b1!7b1!8m6!1b1!3b1!4b1!5b1!6b1!7b1!9b1!12b1!14b1!20b1!23b1!25b1!26b1!37m1!1e81!42b1!46m1!1e9!47m0!49m9!3b1!6m2!1b1!2b1!7m2!1e3!2b1!8b1!9b1!50m25!1m21!2m7!1u3!4sBuka+sekarang!5e1!9s0ahUKEwiCzfmvrMqJAxWXSmwGHVs1KUIQ_KkBCI0HKBY!10m2!3m1!1e1!2m7!1u2!4sRating+tertinggi!5e1!9s0ahUKEwiCzfmvrMqJAxWXSmwGHVs1KUIQ_KkBCI4HKBc!10m2!2m1!1e1!3m1!1u2!3m1!1u3!4BIAE!2e2!3m1!3b1!59BQ2dBd0Fn!61b1!67m3!7b1!10b1!14b0!69i711",
-            "!4m8!1m3!1d15811.561589986764!2d110.357301!3d-7.801427!3m2!1i1024!2i768!4f13.1!7i20!8i20!10b1!12m37!1m2!18b1!30b1!2m3!5m1!6e2!20e3!6m13!4b1!49b1!63m0!66b1!74i150000!75b1!85b1!89b1!91b1!114b1!149b1!196b1!206b1!10b1!12b1!13b1!14b1!16b1!17m1!3e1!20m4!5e2!6b1!8b1!14b1!46m1!1b0!94b1!96b1!19m4!2m3!1i360!2i120!4i8!20m57!2m2!1i203!2i100!3m2!2i4!5b1!6m6!1m2!1i86!2i86!1m2!1i408!2i240!7m42!1m3!1e1!2b0!3e3!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e10!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e9!2b1!3e2!1m3!1e10!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e4!2b1!4b1!9b0!22m2!1snQMtZ973EuegnesPwrS6yAw!7e81!24m108!1m29!13m9!2b1!3b1!4b1!6i1!8b1!9b1!14b1!20b1!25b1!18m18!3b1!4b1!5b1!6b1!13b1!14b1!17b1!21b1!22b1!25b1!27m1!1b0!28b0!32b0!33m1!1b1!34b0!36e1!5m5!2b1!5b1!6b1!7b1!10b1!10m1!8e3!11m1!3e1!14m1!3b1!17b1!20m2!1e3!1e6!24b1!25b1!26b1!29b1!30m1!2b1!36b1!39m3!2m2!2i1!3i1!43b1!52b1!54m1!1b1!55b1!56m1!1b1!65m5!3m4!1m3!1m2!1i224!2i298!71b1!72m19!1m5!1b1!2b1!3b1!5b1!7b1!4b1!8m10!1m6!4m1!1e1!4m1!1e3!4m1!1e4!3sother_user_reviews!6m1!1e1!9b1!89b1!98m3!1b1!2b1!3b1!103b1!113b1!114m3!1b1!2m1!1b1!117b1!122m1!1b1!125b0!126b1!127b1!26m4!2m3!1i80!2i92!4i8!27m5!2sYogyakarta,+Kota+Yogyakarta,+Daerah+Istimewa+Yogyakarta!3s0x2e7a5787bd5b6bc5:0x21723fd4d3684f71!4m2!3d-7.8013672!4d110.3647568!30m28!1m6!1m2!1i0!2i0!2m2!1i530!2i768!1m6!1m2!1i974!2i0!2m2!1i1024!2i768!1m6!1m2!1i0!2i0!2m2!1i1024!2i20!1m6!1m2!1i0!2i748!2m2!1i1024!2i768!34m19!2b1!3b1!4b1!6b1!7b1!8m6!1b1!3b1!4b1!5b1!6b1!7b1!9b1!12b1!14b1!20b1!23b1!25b1!26b1!37m1!1e81!42b1!46m1!1e9!47m0!49m9!3b1!6m2!1b1!2b1!7m2!1e3!2b1!8b1!9b1!50m25!1m21!2m7!1u3!4sBuka+sekarang!5e1!9s0ahUKEwj__p3j6cqJAxVnUGcHHUKaDskQ_KkBCI0HKBY!10m2!3m1!1e1!2m7!1u2!4sRating+tertinggi!5e1!9s0ahUKEwj__p3j6cqJAxVnUGcHHUKaDskQ_KkBCI4HKBc!10m2!2m1!1e1!3m1!1u2!3m1!1u3!4BIAE!2e2!3m1!3b1!59BQ2dBd0Fn!61b1!67m3!7b1!10b1!14b0!69i711",
+            "!3m1!4b1!4m7!2m6!3m5!2sKopi+Kenangan+-+U+Town+Bintaro,+Jl.+Perum+Dasana+Indah+No.A-08,+Sawah+Baru,+Ciputat,+South+Tangerang+City,+Banten+15413!3s0x2e69ef847f039e49:0x1fddd20442ba99e1!4m2!1d106.7266464!2d-6.2918998",
+            "!3m1!4b1!4m7!2m6!3m5!2sKopi+Kenangan+-+U+Town+Bintaro+Jl.+Perum+Dasana+Indah+No.A-08%2C+Sawah+Baru%2C+Ciputat%2C+South+Tangerang+City%2C+Banten+15413!3s0x2e69ef847f039e49:0x1fddd20442ba99e1!4m2!1d106.72664639999999!-6.2918997999999995",
         )
+        # print((await self.search("Kopi kenangan"))["items"][0])
+        # print(
+        #     (
+        #         await self.search(
+        #             "https://www.google.com/maps/place/Kopi+Kenangan+-+U+Town+Bintaro/@-6.2918945,106.7240715,17z/data=!3m1!4b1!4m6!3m5!1s0x2e69ef847f039e49:0x1fddd20442ba99e1!8m2!3d-6.2918998!4d106.7266464!16s%2Fg%2F11wfmj94tz?entry=ttu&g_ep=EgoyMDI0MTExMC4wIKXMDSoASAFQAw%3D%3D"
+        #         )
+        #     )["items"][0]
+        # )
         await self.close()
 
 
