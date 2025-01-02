@@ -47,9 +47,7 @@ class Places(BaseClass):
             return await self.searchFetchWithCursor(next_cursor)
         if place_specific:
             return await self.searchInSpecificPlace(place_specific, keyword)
-        if m := re.search(
-            r"^http(s)?://.*/maps/place/([^/]+).+/data=!.+\?entry=", keyword
-        ):
+        if m := re.search(r"^http(s)?://.*/maps/place/([^/]+).+/data=!.+", keyword):
             k = unquote_plus(m.group(2))
             link = keyword.replace("/place/", "/search/")
             requiredInput = await self.extractFirstHtmlSearch(link, k)
