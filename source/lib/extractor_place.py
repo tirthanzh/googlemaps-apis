@@ -5,8 +5,6 @@ import json
 class ExtractorPlace:
     def __init__(self, data: list):
         self.data = data
-        with open("temp/raw.json", "w") as f:
-            f.write(json.dumps(data))
 
     def base(self):
         return jmespath.search(

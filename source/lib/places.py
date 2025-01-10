@@ -199,22 +199,7 @@ class Places(BaseClass):
             for i, item in enumerate(data[0][1]):
                 try:
                     item = item[14]
-                    res = jmespath.search(
-                        """
-                        {
-                            name: @[11],
-                            address: join(`, `, @[2]),
-                            item_id: @[227][0][0],
-                            search_path: @[227][0][3],
-                            place_id: @[227][0][4],
-                            coordinate: [@[9][2], @[9][3]],
-                            review_count: @[4][8],
-                            rating_star: @[4][7],
-                            region: @[30]
-                        }
-                        """,
-                        item,
-                    )
+                    res = ExtractorPlace(item).extract()
                     pb = BaseClass.setModifedPb(
                         templatePbSearchDetail,
                         {
