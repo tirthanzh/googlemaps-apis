@@ -4,6 +4,7 @@ from json import loads
 from urllib.parse import quote_plus, unquote_plus
 from time import time
 from ..helper.fs import FilePack
+from .extractor_place import ExtractorPlace
 
 headers = {
     "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
@@ -179,22 +180,7 @@ class Places(BaseClass):
         result = []
         if isSingleResult:
             item = data[6]
-            res = jmespath.search(
-                """
-                {
-                    name: @[11],
-                    address: join(`, `, @[2]),
-                    item_id: @[227][0][0],
-                    search_path: @[227][0][3],
-                    place_id: @[227][0][4],
-                    coordinate: [@[9][2], @[9][3]],
-                    review_count: @[4][8],
-                    rating_star: @[4][7],
-                    region: @[30]
-                }
-                """,
-                item,
-            )
+            res = ExtractorPlace(item).extract()
             pb = BaseClass.setModifedPb(
                 templatePbSearchDetail,
                 {
