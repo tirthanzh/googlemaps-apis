@@ -11,7 +11,7 @@ from . import GooglemapsAPIs
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="1.0.4",
+    version="1.0.5",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 googlemapsapis = GooglemapsAPIs()

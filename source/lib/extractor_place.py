@@ -5,6 +5,8 @@ import json
 class ExtractorPlace:
     def __init__(self, data: list):
         self.data = data
+        with open("temp/raw.json", "w") as f:
+            f.write(json.dumps(self.data))
 
     def base(self):
         return jmespath.search(
@@ -44,12 +46,17 @@ class ExtractorPlace:
         return {"scheduler": result}
 
     def getDetail(self):
-        result = {}
+        result = {
+            "category": None,
+            "website": None,
+            "phone": None,
+            "open_hours": None,
+        }
         try:
             keys = {
                 206434: "website",
-                206433: "phone",
                 206430: "category",
+                206433: "phone",
                 206432: "open_hours",
             }
             for item in self.data[96][10][1][0]:
@@ -57,6 +64,8 @@ class ExtractorPlace:
                     key = keys[item[3]]
                     if key:
                         result[key] = item[2][1]
+                    if "Tambah " in item[2][1]:
+                        result[key] = None
                 except:
                     pass
 
@@ -81,7 +90,10 @@ class ExtractorPlace:
         return {"description": result}
 
     def getHotelCheckInOut(self):
-        result = None
+        result = {
+            "check_in": None,
+            "check_out": None,
+        }
         try:
             result = {
                 "check_in": self.data[196][1][0][1][0].split(": ")[-1].strip(),
@@ -91,6 +103,61 @@ class ExtractorPlace:
             pass
         return {"hotel_check_in_out": result}
 
+    def getHotelDetail(self):
+        result = {
+            **self.getHotelCheckInOut()["hotel_check_in_out"],
+            "prices_option": None,
+        }
+        try:
+            prices = []
+            print(self.data[35][44])
+            for item in self.data[35][44]:
+                try:
+                    prices.append(
+                        {"domain": item[0], "price": item[1], "url": item[5][0]}
+                    )
+                except:
+                    pass
+            result["prices_option"] = prices
+        except Exception as err:
+            print(err)
+        return {"hotel_detail": result}
+
+    def getRestaurantDetail(self):
+        result = {"reservation": None, "order_online": None, "price_reports": None}
+        try:
+            keys = {
+                21631: "reservation",
+                21634: "order_online",
+            }
+            for item in self.data[75][0]:
+                try:
+                    key = keys[item[4]]
+                    if key:
+                        result[key] = {
+                            "domain": item[2][0][0][0],
+                            "url": item[2][0][1][2][0],
+                        }
+                except:
+                    pass
+        except:
+            pass
+        try:
+            prices = []
+            total = 0
+            for item in self.data[4][9][0]:
+                total += item[1][0]
+                prices.append({"price": item[0][1], "count": item[1][0]})
+            for i, price in enumerate(prices):
+                prices[i]["percent"] = f"{(price['count'] / total) * 100:.2f}%"
+            result["price_reports"] = {
+                "prices_ranges": prices,
+                "total_count": total,
+            }
+        except Exception as e:
+            print(e)
+        return {"restaurant_detail": result or None}
+
     def extract(self):
         return {
             **self.base(),
@@ -98,5 +165,6 @@ class ExtractorPlace:
             **self.getDetail(),
             **self.getTags(),
             **self.getDescription(),
-            **self.getHotelCheckInOut(),
+            **self.getHotelDetail(),
+            **self.getRestaurantDetail(),
         }
