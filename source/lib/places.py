@@ -73,7 +73,7 @@ class Places(BaseClass):
         pb = self.setModifedPb(templatePbSearchSecificPlaceFirst, sets)
         search_link = f"https://www.google.com/maps/search/{quote_plus(keyword)}/@{','.join(str(round(cor, 7)) for cor in detailRequired['coordinate'])},5z/data={pb}"
         result = {
-            "nearyby": {"search_link": search_link, **detailRequired},
+            "nearby": {"search_link": search_link, **detailRequired},
             **await self.extractFirstHtmlSearch(
                 search_link,
                 keyword,
