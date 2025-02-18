@@ -12,4 +12,6 @@ spec:
       targetPort: 5174
       nodePort: 31921
       name: api
-  type: NodePort
+  type: LoadBalancer
+  externalIPs:
+    - 10.11.121.100

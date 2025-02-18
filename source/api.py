@@ -1,19 +1,130 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, status
 from uvicorn import run
 from dotenv import load_dotenv
+
+load_dotenv()
 from urllib.parse import unquote_plus
 from typing import Dict, Any
 import re
+from datetime import datetime, timedelta, timezone
+from typing import Annotated
 
-load_dotenv()
+import jwt
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from jwt.exceptions import InvalidTokenError
+from passlib.context import CryptContext
+from pydantic import BaseModel
+
+
 import os
 from . import GooglemapsAPIs
+from source.lib.user_database import UserDatabase
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="1.0.5",
+    version="1.3.2",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
+
+SECRET_KEY = "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"
+ALGORITHM = "HS256"
+
+
+class Token(BaseModel):
+    access_token: str
+
+
+class TokenData(BaseModel):
+    username: str | None = None
+
+
+class User(BaseModel):
+    username: str
+    disabled: bool | None = None
+
+
+class UserInDB(User):
+    hashed_password: str
+
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+
+db_user = UserDatabase()
+
+
+def verify_password(plain_password, hashed_password):
+    return pwd_context.verify(plain_password, hashed_password)
+
+
+def get_password_hash(password):
+    return pwd_context.hash(password)
+
+
+def get_user(username: str):
+    return UserInDB(**db_user.get_user(username))
+
+
+def authenticate_user(username: str, password: str):
+    user = get_user(username)
+    if not user:
+        return False
+    if not verify_password(password, user.hashed_password):
+        return False
+    return user
+
+
+def create_access_token(data: dict):
+    to_encode = data.copy()
+    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return encoded_jwt
+
+
+async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        username: str = payload.get("sub")
+        if username is None:
+            raise credentials_exception
+        token_data = TokenData(username=username)
+    except InvalidTokenError:
+        raise credentials_exception
+    user = get_user(username=token_data.username)
+    if user is None:
+        raise credentials_exception
+    return user
+
+
+async def get_current_active_user(
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    if current_user.disabled:
+        raise HTTPException(status_code=400, detail="Inactive user")
+    return current_user
+
+
+@app.post("/token")
+async def login_for_access_token(
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+) -> Token:
+    user = authenticate_user(form_data.username, form_data.password)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    access_token = create_access_token(data={"sub": user.username})
+    return Token(access_token=access_token, token_type="bearer")
+
+
+# app.add_middleware(AuthMiddleware)
 googlemapsapis = GooglemapsAPIs()
 
 googlemapsapis.init()
@@ -25,13 +136,18 @@ googlemapsapis.init()
     name="Photos or videos review of place",
 )
 async def route_photos_reviews(
-    url: str, categoryId: str | None = None, nextCursor: str | None = None
+    url: str,
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    categoryId: str | None = None,
+    nextCursor: str | None = None,
 ):
     return await googlemapsapis.getListentityPhotos(url, categoryId, nextCursor)
 
 
 @app.get("/category_id", tags=["Media"], name="Get Category Id of place")
-async def route_categoryId(url: str):
+async def route_categoryId(
+    url: str, current_user: Annotated[User, Depends(get_current_active_user)]
+):
     return (await googlemapsapis.getListentityPhotos(url))["category_ids"]
 
 
@@ -58,20 +174,43 @@ Request body for next_cursor object.\n
     description=search_place_description,
 )
 async def route_search_place(
-    keyword: str, place_specific: str = None, next_cursor: Dict[str, Any] = None
+    keyword: str,
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    place_specific: str = None,
+    next_cursor: Dict[str, Any] = None,
 ):
     return await googlemapsapis.search(keyword, place_specific, next_cursor)
 
 
+@app.get("/review_place", tags=["Review"], name="Get reviews of place")
+async def route_review_place(
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    url: str = None,
+    next_cursor: str = None,
+):
+    if next_cursor:
+        return await googlemapsapis.get_next_reviews(next_cursor)
+    if url:
+        return await googlemapsapis.get_first_reviews(url)
+    return HTTPException(400, "one of “url” or “next_cursor” must have a value of")
+
+
 @app.get("/detail_place", tags=["Place"], name="Get details of place")
-async def route_detail_place(url: str):
+async def route_detail_place(
+    url: str, current_user: Annotated[User, Depends(get_current_active_user)]
+):
     if m := re.search(r"^http(s)?://.*/maps/place/([^/]+).+/data=!.+", url):
         k = unquote_plus(m.group(2))
         link = url.replace("/place/", "/search/")
         requiredInput = await googlemapsapis.extractFirstHtmlSearch(link, k)
         return requiredInput["items"][0]
     else:
-        raise HTTPException(status_code=400, detail="Invalid URL")
+        return (await googlemapsapis.search(url))["items"][0]
+
+
+@app.get("/health", tags=["monitoring"])
+def route_health():
+    return True
 
 
 run(app, host="0.0.0.0", port=int(os.getenv("PORT")))

@@ -43,14 +43,22 @@ class ExtractorPlace:
             ]
         except:
             pass
-        return {"scheduler": result}
+        return {
+            "scheduler": result,
+            "status": "closed" if isinstance(self.data[88][0], str) else "open",
+        }
 
     def getDetail(self):
+        try:
+            type = self.data[88][1].split(".")[-1]
+        except:
+            type = None
         result = {
             "category": None,
             "website": None,
             "phone": None,
             "open_hours": None,
+            "type": type,
         }
         try:
             keys = {
@@ -110,7 +118,6 @@ class ExtractorPlace:
         }
         try:
             prices = []
-            print(self.data[35][44])
             for item in self.data[35][44]:
                 try:
                     prices.append(
@@ -119,8 +126,8 @@ class ExtractorPlace:
                 except:
                     pass
             result["prices_option"] = prices
-        except Exception as err:
-            print(err)
+        except:
+            pass
         return {"hotel_detail": result}
 
     def getRestaurantDetail(self):
@@ -154,8 +161,8 @@ class ExtractorPlace:
                 "prices_ranges": prices,
                 "total_count": total,
             }
-        except Exception as e:
-            print(e)
+        except:
+            pass
         return {"restaurant_detail": result or None}
 
     def extract(self):
