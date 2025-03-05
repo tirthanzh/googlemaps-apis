@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
         - name: googlemapsapis
-          image: 192.168.202.50/crawler/api/googlemapsapis:1.3.2
+          image: 192.168.202.50/crawler/api/googlemapsapis:1.3.4
           imagePullPolicy: IfNotPresent
           livenessProbe:
             initialDelaySeconds: 30

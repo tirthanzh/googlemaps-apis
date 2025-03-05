@@ -26,7 +26,7 @@ class ExtractorPlace:
             self.data,
         )
 
-    def getScheduler(self):
+    def getScheduler(self, detail):
         result = None
         try:
             result = [
@@ -45,7 +45,15 @@ class ExtractorPlace:
             pass
         return {
             "scheduler": result,
-            "status": "closed" if isinstance(self.data[88][0], str) else "open",
+            "status": (
+                "closed"
+                if (
+                    isinstance(self.data[88][0], str)
+                    and not result
+                    and not detail["detail"]["open_hours"]
+                )
+                else "open"
+            ),
         }
 
     def getDetail(self):
@@ -166,10 +174,11 @@ class ExtractorPlace:
         return {"restaurant_detail": result or None}
 
     def extract(self):
+        detail = self.getDetail()
         return {
             **self.base(),
-            **self.getScheduler(),
-            **self.getDetail(),
+            **self.getScheduler(detail),
+            **detail,
             **self.getTags(),
             **self.getDescription(),
             **self.getHotelDetail(),

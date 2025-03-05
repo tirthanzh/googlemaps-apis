@@ -22,7 +22,7 @@ from source.lib.user_database import UserDatabase
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="1.3.2",
+    version="1.3.4",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
@@ -213,4 +213,12 @@ def route_health():
     return True
 
 
-run(app, host="0.0.0.0", port=int(os.getenv("PORT")))
+if __name__ == "__main__":
+    # run(app, host="0.0.0.0", port=int(os.getenv("PORT")), workers=5, reload=False)
+    run(
+        "source.api:app",
+        host="0.0.0.0",
+        port=int(os.getenv("PORT")),
+        workers=5,
+        reload=False,
+    )
