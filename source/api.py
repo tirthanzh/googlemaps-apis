@@ -1,6 +1,8 @@
 from fastapi import FastAPI, Depends, HTTPException, status
 from uvicorn import run
 from dotenv import load_dotenv
+import jmespath
+import srsly
 
 load_dotenv()
 from urllib.parse import unquote_plus
@@ -203,6 +205,30 @@ async def route_detail_place(
         k = unquote_plus(m.group(2))
         link = url.replace("/place/", "/search/")
         requiredInput = await googlemapsapis.extractFirstHtmlSearch(link, k)
+        res_output = srsly.read_json('temp/output.json')
+        popular_time = []
+        response_name = jmespath.search("[6][62][0]", res_output)
+        if type(response_name) == str:
+                response = jmespath.search("[6][62]", res_output)
+                i = 0
+                while True:
+                    name = jmespath.search(f"[1][0][2][{i}][1][0][0]",response)
+                    time = jmespath.search(f"[1][0][2][{i}][1][0][3][0][0][0][2]",response)
+                    line = jmespath.search(f"[1][0][2][{i}][5][0][1][0]",response)
+                    if name:
+                        popular_time.append(
+                            {
+                                "name": name,
+                                "time": time,
+                                "line": line
+                            }
+                        )
+                        i+=1
+                    else:
+                        break
+        if popular_time:
+            requiredInput["items"][0]['popular_time'] = popular_time
+
         return requiredInput["items"][0]
     else:
         return (await googlemapsapis.search(url))["items"][0]
