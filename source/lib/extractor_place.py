@@ -115,7 +115,16 @@ class ExtractorPlace:
         result = {
             **self.getHotelCheckInOut()["hotel_check_in_out"],
             "prices_option": None,
+            "about": None,
+            "facility": None,
+            "location_summary": None,
         }
+        _ringkasanLokasi = [
+            "Bagus untuk dikunjungi",
+            "Jarak ke rekomendasi aktivitas",
+            "Jarak ke transportasi umum",
+            "Akses ke bandara"
+        ]
         try:
             prices = []
             for item in self.data[35][44]:
@@ -126,6 +135,22 @@ class ExtractorPlace:
                 except:
                     pass
             result["prices_option"] = prices
+            try:
+                result["about"] = ' '.join(
+                    self.data[32][2][7][0]
+                )
+                result["facility"] = [
+                    p[2] for p in self.data[64][2]
+                ]
+                result["location_summary"] = {
+                    _key: _value[0] \
+                        for _key, _value in zip(
+                            _ringkasanLokasi,
+                            self.data[161][3]
+                        )
+                }
+            except:
+                pass
         except:
             pass
         return {"hotel_detail": result}
