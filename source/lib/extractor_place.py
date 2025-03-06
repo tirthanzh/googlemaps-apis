@@ -170,7 +170,7 @@ class ExtractorPlace:
             "Bagus untuk dikunjungi",
             "Jarak ke rekomendasi aktivitas",
             "Jarak ke transportasi umum",
-            "Akses ke bandara"
+            "Akses ke bandara",
         ]
         try:
             prices = []
@@ -257,7 +257,62 @@ class ExtractorPlace:
             pass
         return {"restaurant_detail": result or None}
 
+<<<<<<< HEAD
     async def extract(self):
+=======
+    def getPopularTimes(self):
+        result = None
+        daymap = {
+            7: "Minggu",
+            1: "Senin",
+            2: "Selasa",
+            3: "Rabu",
+            4: "Kamis",
+            5: "Jumat",
+            6: "Sabtu",
+        }
+        try:
+            # ["[84]"][0][0][1][0][0]
+            if self.data[84][0]:
+                result = {}
+                for day in self.data[84][0]:
+                    result[daymap[day[0]]] = {}
+                    for time in day[1]:
+                        result[daymap[day[0]]][time[4]] = {
+                            "summary": time[2],
+                            "score": time[1],
+                        }
+        except:
+            pass
+        # schedule_oprational = None
+        # try:
+        #     res = []
+        #     response_name = jmespath.search("[62][0]", self.data)
+        #     if type(response_name) == str:
+        #         response = jmespath.search("[62]", self.data)
+        #         i = 0
+        #         while True:
+        #             name = jmespath.search(f"[1][0][2][{i}][1][0][0]", response)
+        #             time = jmespath.search(
+        #                 f"[1][0][2][{i}][1][0][3][0][0][0][2]", response
+        #             )
+        #             line = jmespath.search(f"[1][0][2][{i}][5][0][1][0]", response)
+        #             if name:
+        #                 res.append({"name": name, "time": time, "line": line})
+        #                 i += 1
+        #             else:
+        #                 break
+        #     if res:
+        #         schedule_oprational = res
+        # except:
+        #     pass
+        return {
+            "popular_times": result,
+            # "schedule_oprational": schedule_oprational
+        }
+
+    def extract(self):
+>>>>>>> b94b91927aca50b5a1465a4ca3f5d9b343cd8878
         return {
             **self.base(),
             **self.getScheduler(),
@@ -266,5 +321,9 @@ class ExtractorPlace:
             **self.getDescription(),
             **self.getHotelDetail(),
             **self.getRestaurantDetail(),
+<<<<<<< HEAD
             **(await self.getWebResults())
+=======
+            **self.getPopularTimes(),
+>>>>>>> b94b91927aca50b5a1465a4ca3f5d9b343cd8878
         }
