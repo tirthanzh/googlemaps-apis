@@ -1,0 +1,17 @@
+kind: Service
+apiVersion: v1
+metadata:
+  name: googlemapsapis-properties
+spec:
+  selector:
+    app: smart-crawler
+    kind: googlemapsapis-properties
+  ports:
+    - protocol: TCP
+      port: 7171
+      targetPort: 7171
+      nodePort: 31933
+      name: api
+  type: LoadBalancer
+  externalIPs:
+    - 10.11.121.101

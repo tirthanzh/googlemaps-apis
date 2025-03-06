@@ -5,25 +5,26 @@ import json
 from icecream import ic
 from pyquery import PyQuery
 
+
 class ExtractorPlace:
     def __init__(self, data: list):
         self.req = AsyncClient(
-                **{
-                    "headers": {
-                        "priority": "u=1, i",
-                        "referer": "https://www.google.com/",
-                        "sec-ch-ua": '"Google Chrome";v="129", "Not=A?Brand";v="8", "Chromium";v="129"',
-                        "sec-ch-ua-mobile": "?0",
-                        "sec-ch-ua-platform": '"Linux"',
-                        "sec-fetch-dest": "empty",
-                        "sec-fetch-mode": "cors",
-                        "sec-fetch-site": "same-origin",
-                        "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
-                        "x-goog-ext-353267353-jspb": "[null,null,null,147535]",
-                        "x-maps-diversion-context-bin": "CAE=",
-                    },
-                    "timeout": Timeout(10.0, connect=30.0, read=60.0, write=60.0),
-                }
+            **{
+                "headers": {
+                    "priority": "u=1, i",
+                    "referer": "https://www.google.com/",
+                    "sec-ch-ua": '"Google Chrome";v="129", "Not=A?Brand";v="8", "Chromium";v="129"',
+                    "sec-ch-ua-mobile": "?0",
+                    "sec-ch-ua-platform": '"Linux"',
+                    "sec-fetch-dest": "empty",
+                    "sec-fetch-mode": "cors",
+                    "sec-fetch-site": "same-origin",
+                    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
+                    "x-goog-ext-353267353-jspb": "[null,null,null,147535]",
+                    "x-maps-diversion-context-bin": "CAE=",
+                },
+                "timeout": Timeout(10.0, connect=30.0, read=60.0, write=60.0),
+            }
         )
         self.data = data
         with open("temp/raw.json", "w") as f:
@@ -131,26 +132,18 @@ class ExtractorPlace:
         except:
             pass
         return {"hotel_check_in_out": result}
-    
+
     async def getWebResults(self):
         result = list()
         response = await self.req.get(self.data[174][0])
-        html: PyQuery = PyQuery(
-            (await response.aread())\
-                .decode()
-        )
+        html: PyQuery = PyQuery((await response.aread()).decode())
         try:
             result = [
                 {
-                    "name": PyQuery(item)\
-                        .find('div[role="heading"]')\
-                        .text(),
-                    "desc": PyQuery(item)\
-                        .find('g-card-section div.r1JIJb')\
-                        .text(),
-                } for item in html.find(
-                    'div[role="button"]'
-                ) 
+                    "name": PyQuery(item).find('div[role="heading"]').text(),
+                    "desc": PyQuery(item).find("g-card-section div.r1JIJb").text(),
+                }
+                for item in html.find('div[role="button"]')
             ]
         except:
             pass
@@ -183,37 +176,36 @@ class ExtractorPlace:
                     pass
             result["prices_option"] = prices
             try:
-                result["about"] = ' '.join(
-                    jmespath.search('[32][2][7][0]', self.data)
-                )
+                result["about"] = " ".join(jmespath.search("[32][2][7][0]", self.data))
                 result["facility"] = [
-                    p[2] for p in jmespath.search('[64][2]', self.data) or []
+                    p[2] for p in jmespath.search("[64][2]", self.data) or []
                 ]
                 result["location_summary"] = {
-                    _key: _value[0] \
-                        for _key, _value in zip(
-                            _ringkasanLokasi,
-                            jmespath.search('[161][3]', self.data) or []
-                        )
+                    _key: _value[0]
+                    for _key, _value in zip(
+                        _ringkasanLokasi, jmespath.search("[161][3]", self.data) or []
+                    )
                 }
                 result["similar_hotels_nearby"] = [
                     {
-                        "name": jmespath.search('[0][4]', item),
-                        "price": jmespath.search('[3]', item),
-                        "distance": jmespath.search('[2]', item),
-                        "note": jmespath.search('[1]', item),
-                        "average_rating": jmespath.search('[0][7]', item),
-                        "rating_count": jmespath.search('[0][8]', item),
-                    } for item in jmespath.search('[35][29][0]', self.data) or []
+                        "name": jmespath.search("[0][4]", item),
+                        "price": jmespath.search("[3]", item),
+                        "distance": jmespath.search("[2]", item),
+                        "note": jmespath.search("[1]", item),
+                        "average_rating": jmespath.search("[0][7]", item),
+                        "rating_count": jmespath.search("[0][8]", item),
+                    }
+                    for item in jmespath.search("[35][29][0]", self.data) or []
                 ]
                 result["in_this_place"] = [
                     {
-                        "name": jmespath.search('[1][1]', item),
-                        "average_rating": jmespath.search('[1][4][0]', item),
-                        "rating_count": jmespath.search('[1][4][2]', item),
-                        "address": jmespath.search('[1][9][0][0][1][0][0]', item),
-                        "type": jmespath.search('[1][5][0][0]', item),
-                    } for _item in jmespath.search('[204][0]', self.data) or []
+                        "name": jmespath.search("[1][1]", item),
+                        "average_rating": jmespath.search("[1][4][0]", item),
+                        "rating_count": jmespath.search("[1][4][2]", item),
+                        "address": jmespath.search("[1][9][0][0][1][0][0]", item),
+                        "type": jmespath.search("[1][5][0][0]", item),
+                    }
+                    for _item in jmespath.search("[204][0]", self.data) or []
                 ]
             except Exception as e:
                 ic(e)
@@ -257,9 +249,6 @@ class ExtractorPlace:
             pass
         return {"restaurant_detail": result or None}
 
-<<<<<<< HEAD
-    async def extract(self):
-=======
     def getPopularTimes(self):
         result = None
         daymap = {
@@ -311,8 +300,7 @@ class ExtractorPlace:
             # "schedule_oprational": schedule_oprational
         }
 
-    def extract(self):
->>>>>>> b94b91927aca50b5a1465a4ca3f5d9b343cd8878
+    async def extract(self):
         return {
             **self.base(),
             **self.getScheduler(),
@@ -321,9 +309,5 @@ class ExtractorPlace:
             **self.getDescription(),
             **self.getHotelDetail(),
             **self.getRestaurantDetail(),
-<<<<<<< HEAD
-            **(await self.getWebResults())
-=======
-            **self.getPopularTimes(),
->>>>>>> b94b91927aca50b5a1465a4ca3f5d9b343cd8878
+            **(await self.getWebResults()) ** self.getPopularTimes(),
         }
