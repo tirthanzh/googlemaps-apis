@@ -216,7 +216,6 @@ class ExtractorPlace:
                     } for _item in jmespath.search('[204][0]', self.data) or []
                 ]
             except Exception as e:
-                ic(e)
                 pass
         except:
             pass
