@@ -257,9 +257,6 @@ class ExtractorPlace:
             pass
         return {"restaurant_detail": result or None}
 
-<<<<<<< HEAD
-    async def extract(self):
-=======
     def getPopularTimes(self):
         result = None
         daymap = {
@@ -311,8 +308,7 @@ class ExtractorPlace:
             # "schedule_oprational": schedule_oprational
         }
 
-    def extract(self):
->>>>>>> b94b91927aca50b5a1465a4ca3f5d9b343cd8878
+    async def extract(self):
         return {
             **self.base(),
             **self.getScheduler(),
@@ -321,9 +317,5 @@ class ExtractorPlace:
             **self.getDescription(),
             **self.getHotelDetail(),
             **self.getRestaurantDetail(),
-<<<<<<< HEAD
             **(await self.getWebResults())
-=======
-            **self.getPopularTimes(),
->>>>>>> b94b91927aca50b5a1465a4ca3f5d9b343cd8878
         }
