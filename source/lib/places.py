@@ -100,7 +100,7 @@ class Places(BaseClass):
         output = loads(loads((await res.aread()).decode()[0:-6])["d"][5:])
         splitedPb = next_cursor["replace"]["pb"].split("!")
         if next_cursor["type"] == 1:
-            items = self.extractSearch(output)
+            items = await self.extractSearch(output)
             if len(items) >= 20:
                 sets = {
                     149: "1b1",
@@ -117,7 +117,7 @@ class Places(BaseClass):
             }
         elif next_cursor["type"] == 2:
             return {
-                "items": (items := self.extractSearch(output)),
+                "items": (items := await self.extractSearch(output)),
                 "size": len(items),
                 "next_cursor": None,
             }
@@ -139,10 +139,10 @@ class Places(BaseClass):
         FilePack("temp/initial.json", "w").wjson(initialData, 2)
         try:
             output = loads(initialData[3][2][5:])
-            items = self.extractSearch(output)
+            items = await self.extractSearch(output)
         except:
             output = loads(initialData[3][6][5:])
-            items = self.extractSearch(output, True)
+            items = await self.extractSearch(output, True)
         FilePack("temp/output.json", "w").wjson(output, 2)
         next_cursor = None
         if len(items) >= 20:
@@ -176,11 +176,11 @@ class Places(BaseClass):
         }
 
     @staticmethod
-    def extractSearch(data: list, isSingleResult=False):
+    async def extractSearch(data: list, isSingleResult=False):
         result = []
         if isSingleResult:
             item = data[6]
-            res = ExtractorPlace(item).extract()
+            res = await ExtractorPlace(item).extract()
             pb = BaseClass.setModifedPb(
                 templatePbSearchDetail,
                 {
@@ -199,7 +199,7 @@ class Places(BaseClass):
             for i, item in enumerate(data[0][1]):
                 try:
                     item = item[14]
-                    res = ExtractorPlace(item).extract()
+                    res = await ExtractorPlace(item).extract()
                     pb = BaseClass.setModifedPb(
                         templatePbSearchDetail,
                         {
