@@ -14,4 +14,4 @@ spec:
       name: api
   type: LoadBalancer
   externalIPs:
-    - 10.11.121.101
+    - 10.12.121.102

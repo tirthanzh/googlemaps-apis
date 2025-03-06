@@ -308,5 +308,6 @@ class ExtractorPlace:
             **self.getDescription(),
             **self.getHotelDetail(),
             **self.getRestaurantDetail(),
-            **(await self.getWebResults()) ** self.getPopularTimes(),
+            ** self.getPopularTimes(),
+            **(await self.getWebResults()),
         }
