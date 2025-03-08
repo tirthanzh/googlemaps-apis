@@ -270,6 +270,15 @@ class ExtractorPlace:
                             "summary": time[2],
                             "score": time[1],
                         }
+                        
+                real_time = {
+                    "day": daymap[self.data[84][1]],
+                    "summary": self.data[84][6],
+                    "score": self.data[84][7][1],
+                    "time": self.data[84][7][0]
+                }
+                
+                
         except:
             pass
         # schedule_oprational = None
@@ -296,6 +305,7 @@ class ExtractorPlace:
         #     pass
         return {
             "popular_times": result,
+            "popular_real_time": real_time
             # "schedule_oprational": schedule_oprational
         }
 
