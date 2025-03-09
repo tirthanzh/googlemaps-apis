@@ -250,8 +250,18 @@ class ExtractorPlace:
 
     def getPopularTimes(self):
         result = None
+        real_time = None
         daymap = {
             7: "Minggu",
+            1: "Senin",
+            2: "Selasa",
+            3: "Rabu",
+            4: "Kamis",
+            5: "Jumat",
+            6: "Sabtu",
+        }
+        daymap_real_time = {
+            0: "Minggu",
             1: "Senin",
             2: "Selasa",
             3: "Rabu",
@@ -270,13 +280,14 @@ class ExtractorPlace:
                             "summary": time[2],
                             "score": time[1],
                         }
-                        
+                # print(self.data[84][6])
                 real_time = {
-                    "day": daymap[self.data[84][1]],
+                    "day":daymap_real_time[self.data[84][1]],
                     "summary": self.data[84][6],
                     "score": self.data[84][7][1],
                     "time": self.data[84][7][0]
                 }
+                print(real_time)
                 
                 
         except:
