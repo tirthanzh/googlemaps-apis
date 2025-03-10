@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, status, Query
 from uvicorn import run
 from dotenv import load_dotenv
 
@@ -19,6 +19,8 @@ from pydantic import BaseModel
 import os
 from . import GooglemapsAPIs
 from source.lib.user_database import UserDatabase
+from source.lib.direct import DirectController
+
 
 app = FastAPI(
     title="Googlemaps APIs",
@@ -180,6 +182,50 @@ async def route_search_place(
     next_cursor: Dict[str, Any] = None,
 ):
     return await googlemapsapis.search(keyword, place_specific, next_cursor)
+
+
+# from fastapi import APIRouter, HTTPException, Query
+# from services.example import ExampleController
+
+
+directcontroller = DirectController()
+
+
+@app.get(
+    "/direct_location",
+    tags=["Direct"],
+)
+async def return_test(
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    start_location: str = Query(),
+    end_location: str = Query(),
+    type: str = Query("best", enum=["best", "car", "motorcycles"], description="type"),
+):
+    try:
+        response = await directcontroller.get_data_direct(
+            start_location=start_location, end_location=end_location, type=type
+        )
+        if response:
+            return response
+        else:
+            return HTTPException(status_code=500, detail=f"Error status: {str(e)}")
+    except Exception as e:
+        return HTTPException(status_code=500, detail=f"Error status: {str(e)}")
+
+
+@app.get(
+    "/search_places_by_rute",
+    tags=["Place"],
+    name="Search places by keyword in direction/rute",
+    description="find places on road in rute",
+)
+async def route_search_place(
+    keyword: str,
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    from_location: str = None,
+    dest_location: str = None,
+):
+    return await googlemapsapis.directionSearch(from_location, dest_location, keyword)
 
 
 @app.get("/review_place", tags=["Review"], name="Get reviews of place")
