@@ -1,4 +1,5 @@
 from .baseclass import BaseClass, re
+import jmespath
 from json import loads
 from urllib.parse import quote_plus, unquote_plus
 from time import time
@@ -60,6 +61,7 @@ class Places(BaseClass):
         return requiredInput
 
     async def directionSearch(self, start_loc: str, end_loc: str, keyword: str):
+        print("start")
         res = await self.req.get(
             f"https://www.google.com/maps/dir/{quote_plus(start_loc)}/{quote_plus(end_loc)}/",
             headers=headers,
@@ -98,11 +100,10 @@ class Places(BaseClass):
                 17: f"1d{initialData[0][0][0]}",
                 18: f"2d{initialData[0][0][1]}",
                 19: f"3d{initialData[0][0][2]}",
-                74: f"1s{output[0][1][0][1][0][1][0][1][2][0][7][5][9]}",
+                74: f"1s{kei}",
             },
         )
-
-        direction_res = loads(
+        text_direction_res = (
             str(
                 await (
                     await self.req.get(
@@ -116,8 +117,12 @@ class Places(BaseClass):
                         headers=headers,
                     )
                 ).aread()
-            )[9:-1].replace("\\'", "'")
+            )[9:-1]
+            .replace("\\'", "'")
+            .replace("\\xe2\\x80\\x93", " ")
         )
+        # FilePack("temp/text_direction_res.json", "w").write(text_direction_res)
+        direction_res = loads(text_direction_res)
 
         # FilePack("temp/direction.json", "w").wjson(direction_res)
 
@@ -129,9 +134,9 @@ class Places(BaseClass):
                 3: f"1d{initialData[0][0][0]}",
                 4: f"2d{initialData[0][0][1]}",
                 5: f"3d{initialData[0][0][2]}",
-                100: f"1s{output[0][1][0][1][0][1][0][1][2][0][7][5][9]}:72",
-                101: f"2s1i:0,t:11886,p:{output[0][1][0][1][0][1][0][1][2][0][7][5][9]}:72",
-                104: f"17s{output[0][1][0][1][0][1][0][1][2][0][7][5][9]}:129",
+                100: f"1s{kei}:72",
+                101: f"2s1i:0,t:11886,p:{kei}:72",
+                104: f"17s{kei}:129",
                 276: f"1s{direction_res[0][0][0][0][0][0]}",
                 277: f"12s{direction_res[0][0][0][0][8][11]}",
                 279: f"1s{direction_res[0][0][1][0][0][0]}",
@@ -160,7 +165,7 @@ class Places(BaseClass):
             },
         )
         first_result = loads((await first_res.aread())[:-6])
-        result = self.extractSearch(loads(first_result["d"][5:]))
+        result = await self.extractSearch(loads(first_result["d"][5:]))
 
         return {
             "items": BaseClass.sort_by_distance(
@@ -211,7 +216,7 @@ class Places(BaseClass):
         output = loads(loads((await res.aread()).decode()[0:-6])["d"][5:])
         splitedPb = next_cursor["replace"]["pb"].split("!")
         if next_cursor["type"] == 1:
-            items = self.extractSearch(output)
+            items = await self.extractSearch(output)
             if len(items) >= 20:
                 sets = {
                     149: "1b1",
@@ -228,7 +233,7 @@ class Places(BaseClass):
             }
         elif next_cursor["type"] == 2:
             return {
-                "items": (items := self.extractSearch(output)),
+                "items": (items := await self.extractSearch(output)),
                 "size": len(items),
                 "next_cursor": None,
             }
@@ -250,10 +255,10 @@ class Places(BaseClass):
         FilePack("temp/initial.json", "w").wjson(initialData, 2)
         try:
             output = loads(initialData[3][2][5:])
-            items = self.extractSearch(output)
+            items = await self.extractSearch(output)
         except:
             output = loads(initialData[3][6][5:])
-            items = self.extractSearch(output, True)
+            items = await self.extractSearch(output, True)
         FilePack("temp/output.json", "w").wjson(output, 2)
         next_cursor = None
         if len(items) >= 20:
@@ -287,11 +292,11 @@ class Places(BaseClass):
         }
 
     @staticmethod
-    def extractSearch(data: list, isSingleResult=False):
+    async def extractSearch(data: list, isSingleResult=False):
         result = []
         if isSingleResult:
             item = data[6]
-            res = ExtractorPlace(item).extract()
+            res = await ExtractorPlace(item).extract()
             pb = BaseClass.setModifedPb(
                 templatePbSearchDetail,
                 {
@@ -310,7 +315,7 @@ class Places(BaseClass):
             for i, item in enumerate(data[0][1]):
                 try:
                     item = item[14]
-                    res = ExtractorPlace(item).extract()
+                    res = await ExtractorPlace(item).extract()
                     pb = BaseClass.setModifedPb(
                         templatePbSearchDetail,
                         {
@@ -338,14 +343,6 @@ class Places(BaseClass):
             "!3m1!4b1!4m7!2m6!3m5!2sKopi+Kenangan+-+U+Town+Bintaro,+Jl.+Perum+Dasana+Indah+No.A-08,+Sawah+Baru,+Ciputat,+South+Tangerang+City,+Banten+15413!3s0x2e69ef847f039e49:0x1fddd20442ba99e1!4m2!1d106.7266464!2d-6.2918998",
             "!3m1!4b1!4m7!2m6!3m5!2sKopi+Kenangan+-+U+Town+Bintaro+Jl.+Perum+Dasana+Indah+No.A-08%2C+Sawah+Baru%2C+Ciputat%2C+South+Tangerang+City%2C+Banten+15413!3s0x2e69ef847f039e49:0x1fddd20442ba99e1!4m2!1d106.72664639999999!-6.2918997999999995",
         )
-        # print((await self.search("Kopi kenangan"))["items"][0])
-        # print(
-        #     (
-        #         await self.search(
-        #             "https://www.google.com/maps/place/Kopi+Kenangan+-+U+Town+Bintaro/@-6.2918945,106.7240715,17z/data=!3m1!4b1!4m6!3m5!1s0x2e69ef847f039e49:0x1fddd20442ba99e1!8m2!3d-6.2918998!4d106.7266464!16s%2Fg%2F11wfmj94tz?entry=ttu&g_ep=EgoyMDI0MTExMC4wIKXMDSoASAFQAw%3D%3D"
-        #         )
-        #     )["items"][0]
-        # )
         await self.close()
 
 

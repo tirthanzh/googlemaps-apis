@@ -1,6 +1,8 @@
 from fastapi import FastAPI, Depends, HTTPException, status, Query
 from uvicorn import run
 from dotenv import load_dotenv
+import jmespath
+import srsly
 
 load_dotenv()
 from urllib.parse import unquote_plus
@@ -24,7 +26,7 @@ from source.lib.direct import DirectController
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="1.3.4",
+    version="1.3.5",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
@@ -249,6 +251,7 @@ async def route_detail_place(
         k = unquote_plus(m.group(2))
         link = url.replace("/place/", "/search/")
         requiredInput = await googlemapsapis.extractFirstHtmlSearch(link, k)
+
         return requiredInput["items"][0]
     else:
         return (await googlemapsapis.search(url))["items"][0]
