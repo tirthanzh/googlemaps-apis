@@ -8,10 +8,10 @@ spec:
     kind: googlemapsapis
   ports:
     - protocol: TCP
-      port: 5174
-      targetPort: 5174
-      nodePort: 31921
+      port: 7171
+      targetPort: 7171
+      nodePort: 31990
       name: api
   type: LoadBalancer
   externalIPs:
-    - 10.11.121.100
+    - 10.12.3.50

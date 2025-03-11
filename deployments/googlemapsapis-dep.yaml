@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -7,7 +6,7 @@ metadata:
     kind: googlemapsapis
   name: googlemapsapis
 spec:
-  replicas: 5
+  replicas: 1
   selector:
     matchLabels:
       app: smart-crawler
@@ -20,24 +19,18 @@ spec:
     spec:
       containers:
         - name: googlemapsapis
-          image: 192.168.202.50/crawler/api/googlemapsapis:1.3.4
+          image: 192.168.202.50/crawler/api/googlemapsapis:2.0.0
           imagePullPolicy: IfNotPresent
           livenessProbe:
             initialDelaySeconds: 30
             periodSeconds: 60
             tcpSocket:
-              port: 5174
+              port: 7171
             timeoutSeconds: 5
           ports:
-            - containerPort: 5174
+            - containerPort: 7171
               name: api
           volumeMounts:
-            - mountPath: /app/config.ini
-              name: config
-              subPath: config.ini
-            - mountPath: /app/logging.yaml
-              name: config
-              subPath: logging.yaml
             - mountPath: /app/.env
               name: config
               subPath: env
@@ -45,51 +38,3 @@ spec:
         - configMap:
             name: config-googlemapsapis
           name: config
-=======
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  labels:
-    app: smart-crawler
-    kind: googlemapsapis
-  name: googlemapsapis
-spec:
-  replicas: 5
-  selector:
-    matchLabels:
-      app: smart-crawler
-      kind: googlemapsapis
-  template:
-    metadata:
-      labels:
-        app: smart-crawler
-        kind: googlemapsapis
-    spec:
-      containers:
-        - name: googlemapsapis
-          image: 192.168.202.50/crawler/api/googlemapsapis:1.3.2
-          imagePullPolicy: IfNotPresent
-          livenessProbe:
-            initialDelaySeconds: 30
-            periodSeconds: 60
-            tcpSocket:
-              port: 5174
-            timeoutSeconds: 5
-          ports:
-            - containerPort: 5174
-              name: api
-          volumeMounts:
-            - mountPath: /app/config.ini
-              name: config
-              subPath: config.ini
-            - mountPath: /app/logging.yaml
-              name: config
-              subPath: logging.yaml
-            - mountPath: /app/.env
-              name: config
-              subPath: env
-      volumes:
-        - configMap:
-            name: config-googlemapsapis
-          name: config
->>>>>>> e20a2e85975f840477a119d36765482dd8780628

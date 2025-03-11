@@ -8,6 +8,7 @@ from pyquery import PyQuery
 
 class ExtractorPlace:
     def __init__(self, data: list):
+        proxy = "http://81fb307f0467ebbbdc78:9db6327785d5c441@gw.dataimpulse.com:823"
         self.req = AsyncClient(
             **{
                 "headers": {
@@ -24,6 +25,10 @@ class ExtractorPlace:
                     "x-maps-diversion-context-bin": "CAE=",
                 },
                 "timeout": Timeout(10.0, connect=30.0, read=60.0, write=60.0),
+            },
+            proxies={
+                "http://": proxy,
+                "https://": proxy,
             }
         )
         self.data = data

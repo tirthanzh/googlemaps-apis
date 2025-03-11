@@ -40,6 +40,8 @@ templatePbSearchSecificPlace = "!4m8!1m3!1d506994.7574777184!2d107.3958961!3d-6.
 templatePbDirection = "!1m6!1sBekasi, Kota Bks, Jawa Barat!2s0x2e698c6900964f69:0xd00495351896398!3m2!3d-6.2382699!4d106.97557259999999!6e0!1m6!1sTangerang Selatan, Kota Tangerang Selatan, Banten!2s0x2e69fab10419c095:0x8706481c2c4aafe4!3m2!3d-6.2835218!4d106.7112933!6e0!3m15!1m3!1d635192.7475345043!2d106.51102958649133!3d-6.286902967569204!2m3!1f0!2f0!3f0!3m2!1i1041!2i961!4f13.1!6m2!1f0!2f0!6m39!1m5!18b1!30b1!31m1!1b1!34e1!2m3!5m1!6e2!20e3!4b0!6m9!49b1!66b1!74i150000!85b1!91b1!114b1!149b1!193b1!206b1!10b1!12b1!13b1!14b1!16b1!17m2!3e1!3e1!20m6!1e0!2e3!5e2!6b1!8b1!14b1!46m1!1b0!96b1!8m1!1e0!15m4!1sMrjOZ_v8GLLH4-EPus64uQc!4m1!2i13227!7e81!20m28!1m6!1m2!1i0!2i0!2m2!1i530!2i961!1m6!1m2!1i991!2i0!2m2!1i1041!2i961!1m6!1m2!1i0!2i0!2m2!1i1041!2i20!1m6!1m2!1i0!2i941!2m2!1i1041!2i961!27b1!28m0!40i722!47m2!8b1!10e2"
 templatePbSearchDirectionFirst = "!4m15!1m3!1d317621.3751222036!2d106.67895952805891!3d-6.245829256638144!2m3!1f0!2f0!3f0!3m2!1i1041!2i961!4f13.1!6m2!1f0!2f0!7i20!10b1!12m25!1m5!18b1!30b1!31m1!1b1!34e1!2m3!5m1!6e2!20e3!4b0!10b1!12b1!13b1!16b1!17m1!3e1!20m4!5e2!6b1!8b1!14b1!46m1!1b0!96b1!19m4!2m3!1i360!2i120!4i8!20m48!2m2!1i203!2i100!3m2!2i4!5b1!6m6!1m2!1i86!2i86!1m2!1i408!2i240!7m33!1m3!1e1!2b0!3e3!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e10!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e4!1m3!1e9!2b1!3e2!2b1!9b0!22m6!1sfuHOZ92ILtON4-EPxdWz4QI:68!2s1i:0,t:11886,p:fuHOZ92ILtON4-EPxdWz4QI:68!7e81!12e5!17sfuHOZ92ILtON4-EPxdWz4QI:152!18e15!24m108!1m32!13m9!2b1!3b1!4b1!6i1!8b1!9b1!14b1!20b1!25b1!18m21!3b1!4b1!5b1!6b1!9b1!12b1!13b1!14b1!17b1!20b1!21b1!22b1!25b1!27m1!1b0!28b0!32b1!33m1!1b1!34b0!36e1!10m1!8e3!11m1!3e1!14m1!3b0!17b1!20m2!1e3!1e6!24b1!25b1!26b1!29b1!30m1!2b1!36b1!39m3!2m2!2i1!3i1!43b1!52b1!54m1!1b1!55b1!56m1!1b1!65m5!3m4!1m3!1m2!1i224!2i298!71b1!72m22!1m8!2b1!5b1!7b1!12m4!1b1!2b1!4m1!1e1!4b1!8m10!1m6!4m1!1e1!4m1!1e3!4m1!1e4!3sother_user_google_reviews!6m1!1e1!9b1!89b1!98m3!1b1!2b1!3b1!103b1!113b1!114m3!1b1!2m1!1b1!117b1!122m1!1b1!125b0!126b1!127b1!26m4!2m3!1i80!2i92!4i8!30m28!1m6!1m2!1i0!2i0!2m2!1i530!2i961!1m6!1m2!1i991!2i0!2m2!1i1041!2i961!1m6!1m2!1i0!2i0!2m2!1i1041!2i20!1m6!1m2!1i0!2i941!2m2!1i1041!2i961!34m18!2b1!3b1!4b1!6b1!8m6!1b1!3b1!4b1!5b1!6b1!7b1!9b1!12b1!14b1!20b1!23b1!25b1!26b1!37m1!1e81!42b1!44m91!3b1!4e2!6m88!1m2!1sBekasi, Kota Bks, Jawa Barat!12slR1I_E4twz-YY4lRU0kADWlPlgBpjGku!1m2!1sTangerang Selatan!12s7jVB_OXZmj_kr0osHEgGh5XAGQSx-mku!4i0!6m40!1m6!8e3!18b1!30b1!31m1!1b1!34e1!2m3!5m1!6e2!20e3!4b1!6m10!49b1!63m0!66b1!74i150000!85b1!91b1!114b1!149b1!193b1!206b1!10b1!12b1!13b1!14b1!16b1!17m2!3e1!3e1!20m6!1e0!2e3!5e2!6b1!8b1!14b1!46m1!1b0!8m2!1e0!7b1!20m28!1m6!1m2!1i0!2i0!2m2!1i530!2i961!1m6!1m2!1i991!2i0!2m2!1i1041!2i961!1m6!1m2!1i0!2i0!2m2!1i1041!2i20!1m6!1m2!1i0!2i941!2m2!1i1041!2i961!21sSCJHh1cjb37WI-AESAnNsHV0x1z4lkeHOZw==,DU_pCsyHgnQGJnIp!23i1741611408!27b1!28m0!40i722!47m2!8b1!10e2!47m0!49m10!3b1!6m2!1b1!2b1!7m2!1e3!2b1!8b1!9b1!10e2!50m4!2e2!3m2!1b1!3b1!67m3!7b1!10b1!14b1!69i722"
 
+from redis import StrictRedis
+redis = StrictRedis.from_url("redis://192.168.20.175:6379", db=3)
 
 class Places(BaseClass):
     async def search(
@@ -61,7 +63,20 @@ class Places(BaseClass):
         return requiredInput
 
     async def directionSearch(self, start_loc: str, end_loc: str, keyword: str):
-        print("start")
+        import hashlib
+        import json
+        
+        name_cache = hashlib.md5(f"{keyword}-{start_loc}-{end_loc}".encode()).hexdigest()
+        
+        cached_result = redis.get(name_cache)
+        if cached_result:
+            print("Cache hit")
+            result_final = json.loads(cached_result)
+            return result_final
+
+        print("Cache miss, fetching data...")
+        # --- Lanjutkan dengan request ke Google Maps ---
+        
         res = await self.req.get(
             f"https://www.google.com/maps/dir/{quote_plus(start_loc)}/{quote_plus(end_loc)}/",
             headers=headers,
@@ -79,12 +94,12 @@ class Places(BaseClass):
                 2,
             )[0]
         )
-        # FilePack("temp/initial.json", "w").wjson(initialData, 2)
+        FilePack("temp/initial.json", "w").wjson(initialData, 2)
         try:
             output = loads(initialData[3][4][5:])
         except:
             output = loads(initialData[3][6][5:])
-        # FilePack("temp/output.json", "w").wjson(output, 2)
+        FilePack("temp/output.json", "w").wjson(output, 2)
 
         pb_direction = self.setModifedPb(
             templatePbDirection,
@@ -121,10 +136,10 @@ class Places(BaseClass):
             .replace("\\'", "'")
             .replace("\\xe2\\x80\\x93", " ")
         )
-        # FilePack("temp/text_direction_res.json", "w").write(text_direction_res)
+        FilePack("temp/text_direction_res.json", "w").write(text_direction_res)
         direction_res = loads(text_direction_res)
 
-        # FilePack("temp/direction.json", "w").wjson(direction_res)
+        FilePack("temp/direction.json", "w").wjson(direction_res)
 
         session = loads(f'"{direction_res[6][4][0][1][3][2][20]}"')
 
@@ -145,10 +160,7 @@ class Places(BaseClass):
                 356: f"23i{int(time())}",
             },
         )
-        # self.comparePb(
-        #     "!4m15!1m3!1d10142011.305515196!2d104.88306009324052!3d-7.286193634554693!2m3!1f0!2f0!3f0!3m2!1i1041!2i961!4f13.1!6m2!1f0!2f0!7i20!10b1!12m25!1m5!18b1!30b1!31m1!1b1!34e1!2m3!5m1!6e2!20e3!4b0!10b1!12b1!13b1!16b1!17m1!3e1!20m4!5e2!6b1!8b1!14b1!46m1!1b0!96b1!19m4!2m3!1i360!2i120!4i8!20m48!2m2!1i203!2i100!3m2!2i4!5b1!6m6!1m2!1i86!2i86!1m2!1i408!2i240!7m33!1m3!1e1!2b0!3e3!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e10!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e4!1m3!1e9!2b1!3e2!2b1!9b0!22m6!1sQ-HOZ-rZKrKM4-EP_PPDqQc:69!2s1i:0,t:11886,p:Q-HOZ-rZKrKM4-EP_PPDqQc:69!7e81!12e5!17sQ-HOZ-rZKrKM4-EP_PPDqQc:222!18e15!24m108!1m32!13m9!2b1!3b1!4b1!6i1!8b1!9b1!14b1!20b1!25b1!18m21!3b1!4b1!5b1!6b1!9b1!12b1!13b1!14b1!17b1!20b1!21b1!22b1!25b1!27m1!1b0!28b0!32b1!33m1!1b1!34b0!36e1!10m1!8e3!11m1!3e1!14m1!3b0!17b1!20m2!1e3!1e6!24b1!25b1!26b1!29b1!30m1!2b1!36b1!39m3!2m2!2i1!3i1!43b1!52b1!54m1!1b1!55b1!56m1!1b1!65m5!3m4!1m3!1m2!1i224!2i298!71b1!72m22!1m8!2b1!5b1!7b1!12m4!1b1!2b1!4m1!1e1!4b1!8m10!1m6!4m1!1e1!4m1!1e3!4m1!1e4!3sother_user_google_reviews!6m1!1e1!9b1!89b1!98m3!1b1!2b1!3b1!103b1!113b1!114m3!1b1!2m1!1b1!117b1!122m1!1b1!125b0!126b1!127b1!26m4!2m3!1i80!2i92!4i8!30m28!1m6!1m2!1i0!2i0!2m2!1i530!2i961!1m6!1m2!1i991!2i0!2m2!1i1041!2i961!1m6!1m2!1i0!2i0!2m2!1i1041!2i20!1m6!1m2!1i0!2i941!2m2!1i1041!2i961!34m18!2b1!3b1!4b1!6b1!8m6!1b1!3b1!4b1!5b1!6b1!7b1!9b1!12b1!14b1!20b1!23b1!25b1!26b1!37m1!1e81!42b1!44m91!3b1!4e2!6m88!1m2!1sBandung, Kota Bandung, Jawa Barat!12skXrg-_xfJUCyFejTkx9qFH9HUoI55mgu!1m2!1sMalang, Kota Malang, Jawa Timur!12s5GNA-zFgIkOiTRpIRpSHePvCPQYiKNYt!4i0!6m40!1m6!8e3!18b1!30b1!31m1!1b1!34e1!2m3!5m1!6e2!20e3!4b1!6m10!49b1!63m0!66b1!74i150000!85b1!91b1!114b1!149b1!193b1!206b1!10b1!12b1!13b1!14b1!16b1!17m2!3e1!3e1!20m6!1e0!2e3!5e2!6b1!8b1!14b1!46m1!1b0!8m2!1e0!7b1!20m28!1m6!1m2!1i0!2i0!2m2!1i530!2i961!1m6!1m2!1i991!2i0!2m2!1i1041!2i961!1m6!1m2!1i0!2i0!2m2!1i1041!2i20!1m6!1m2!1i0!2i941!2m2!1i1041!2i961!21sSCMS56Mu1srmqDBICc2wdFJZGnSVL4c5n,pKRTAHW3TWs5saCo!23i1741611338!27b1!28m0!40i722!47m2!8b1!10e2!47m0!49m10!3b1!6m2!1b1!2b1!7m2!1e3!2b1!8b1!9b1!10e2!50m4!2e2!3m2!1b1!3b1!67m3!7b1!10b1!14b1!69i722",
-        #     pb_direction_search,
-        # )
+
         first_res = await self.req.get(
             "https://www.google.com/search",
             params={
@@ -166,13 +178,19 @@ class Places(BaseClass):
         )
         first_result = loads((await first_res.aread())[:-6])
         result = await self.extractSearch(loads(first_result["d"][5:]))
-
-        return {
+        
+        result_final = {
             "items": BaseClass.sort_by_distance(
                 result, output[0][0][0][0][0][2][2], output[0][0][0][0][0][2][3]
             ),
             "size": len(result),
         }
+        
+        redis.setex(name_cache, 86400, json.dumps(result_final))
+        return result_final
+        
+        
+        
 
     async def searchInSpecificPlace(self, placeKeyword: str, keyword: str):
         detailRequired = (await self.search(placeKeyword))["items"]
