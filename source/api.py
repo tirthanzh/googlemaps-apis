@@ -17,6 +17,10 @@ from jwt.exceptions import InvalidTokenError
 from passlib.context import CryptContext
 from pydantic import BaseModel
 
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.redis import RedisBackend
+from redis import asyncio as aioredis
+
 
 import os
 from . import GooglemapsAPIs
@@ -29,6 +33,15 @@ app = FastAPI(
     version="1.3.5",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
+
+redis_url = "redis://192.168.20.175:6379/3"
+
+@app.on_event("startup")
+async def startup():
+    redis = aioredis.from_url(redis_url)
+    FastAPICache.init(RedisBackend(redis), prefix="fastapi-cache")
+
+from fastapi_cache.decorator import cache
 
 SECRET_KEY = "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"
 ALGORITHM = "HS256"
@@ -139,6 +152,7 @@ googlemapsapis.init()
     tags=["Media"],
     name="Photos or videos review of place",
 )
+@cache(expire=86400)
 async def route_photos_reviews(
     url: str,
     current_user: Annotated[User, Depends(get_current_active_user)],
@@ -149,6 +163,7 @@ async def route_photos_reviews(
 
 
 @app.get("/category_id", tags=["Media"], name="Get Category Id of place")
+@cache(expire=86400)
 async def route_categoryId(
     url: str, current_user: Annotated[User, Depends(get_current_active_user)]
 ):
@@ -170,7 +185,6 @@ Request body for next_cursor object.\n
     - used for get 20 places in nearby, place_specific is required
 """
 
-
 @app.post(
     "/search_places",
     tags=["Place"],
@@ -185,11 +199,6 @@ async def route_search_place(
 ):
     return await googlemapsapis.search(keyword, place_specific, next_cursor)
 
-
-# from fastapi import APIRouter, HTTPException, Query
-# from services.example import ExampleController
-
-
 directcontroller = DirectController()
 
 
@@ -197,6 +206,7 @@ directcontroller = DirectController()
     "/direct_location",
     tags=["Direct"],
 )
+@cache(expire=900)
 async def return_test(
     current_user: Annotated[User, Depends(get_current_active_user)],
     start_location: str = Query(),
@@ -221,6 +231,7 @@ async def return_test(
     name="Search places by keyword in direction/rute",
     description="find places on road in rute",
 )
+@cache(expire=86400)
 async def route_search_place(
     keyword: str,
     current_user: Annotated[User, Depends(get_current_active_user)],
@@ -231,6 +242,7 @@ async def route_search_place(
 
 
 @app.get("/review_place", tags=["Review"], name="Get reviews of place")
+@cache(expire=3600)
 async def route_review_place(
     current_user: Annotated[User, Depends(get_current_active_user)],
     url: str = None,
@@ -242,8 +254,8 @@ async def route_review_place(
         return await googlemapsapis.get_first_reviews(url)
     return HTTPException(400, "one of “url” or “next_cursor” must have a value of")
 
-
 @app.get("/detail_place", tags=["Place"], name="Get details of place")
+@cache(expire=86400)
 async def route_detail_place(
     url: str, current_user: Annotated[User, Depends(get_current_active_user)]
 ):

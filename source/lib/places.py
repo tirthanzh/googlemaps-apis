@@ -47,6 +47,20 @@ class Places(BaseClass):
     async def search(
         self, keyword: str, place_specific: str = None, next_cursor: str = None
     ):
+        import hashlib
+        import json
+        
+        name_cache = hashlib.md5(f"{keyword}-{place_specific}-{next_cursor}".encode()).hexdigest()
+        
+        cached_result = redis.get(name_cache)
+        if cached_result:
+            print("Cache hit")
+            result_final = json.loads(cached_result)
+            return result_final
+
+        print("Cache miss, fetching data...")
+        # --- Lanjutkan dengan request ke Google Maps ---
+        
         keyword = keyword.strip()
         if next_cursor:
             return await self.searchFetchWithCursor(next_cursor)
@@ -60,23 +74,10 @@ class Places(BaseClass):
             requiredInput = await self.extractFirstHtmlSearch(
                 f"https://www.google.com/maps/search/{quote_plus(keyword)}", keyword
             )
+        redis.setex(name_cache, 86400, json.dumps(requiredInput))
         return requiredInput
 
     async def directionSearch(self, start_loc: str, end_loc: str, keyword: str):
-        import hashlib
-        import json
-        
-        name_cache = hashlib.md5(f"{keyword}-{start_loc}-{end_loc}".encode()).hexdigest()
-        
-        cached_result = redis.get(name_cache)
-        if cached_result:
-            print("Cache hit")
-            result_final = json.loads(cached_result)
-            return result_final
-
-        print("Cache miss, fetching data...")
-        # --- Lanjutkan dengan request ke Google Maps ---
-        
         res = await self.req.get(
             f"https://www.google.com/maps/dir/{quote_plus(start_loc)}/{quote_plus(end_loc)}/",
             headers=headers,
@@ -186,7 +187,6 @@ class Places(BaseClass):
             "size": len(result),
         }
         
-        redis.setex(name_cache, 86400, json.dumps(result_final))
         return result_final
         
         
