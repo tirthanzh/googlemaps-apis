@@ -136,6 +136,7 @@ class Places(BaseClass):
             )[9:-1]
             .replace("\\'", "'")
             .replace("\\xe2\\x80\\x93", " ")
+            .replace('\\\\"', '\\"')
         )
         FilePack("temp/text_direction_res.json", "w").write(text_direction_res)
         direction_res = loads(text_direction_res)
