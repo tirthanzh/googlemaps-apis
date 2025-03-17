@@ -85,7 +85,9 @@ class Places(BaseClass):
         redis.setex(name_cache, 86400, json.dumps(requiredInput))
         return requiredInput
 
-    async def searchByLocation(self, lat: float, lng: float, keyword: str):
+    async def searchByLocation(
+        self, lat: float, lng: float, keyword: str, address_only=False
+    ):
         url = f"https://www.google.com/maps/?q={round(lat, 7)},{round(lng, 7)}"
         print(url)
         html = str(await (await self.req.get(url)).aread(), "utf8")
@@ -102,6 +104,9 @@ class Places(BaseClass):
             )[0]
         )
         FilePack("temp/loc_initial.json", "w").wjson(initialData, 2)
+
+        output = loads(initialData[3][2][5:])
+        FilePack("temp/loc_output.json", "w").wjson(output, 2)
         zyx = initialData[0][0]
         pb = self.setModifedPb(
             templatePbSearchByLoc,
@@ -116,7 +121,18 @@ class Places(BaseClass):
                 221: f"4d{zyx[1]}",
             },
         )
+        try:
+            raw_address = output[0][1][0][14][183][2][2][0]
+            address = None
+            address_res = await self.search(raw_address)
+            if len(address_res["items"]) > 0:
+                address = address_res["items"][0]["address"]
+        except:
+            raw_address = None
+            address = None
 
+        if address_only:
+            return {"coordinates": [zyx[1], zyx[2]], "address": address or raw_address}
         raw = loads(
             loads(
                 str(
@@ -147,6 +163,7 @@ class Places(BaseClass):
         FilePack("temp/result_search_loc.json", "w").wjson(result, 2)
 
         return {
+            "address": address or raw_address,
             "items": BaseClass.sort_by_distance(result, zyx[2], zyx[1]),
             "size": len(result),
         }

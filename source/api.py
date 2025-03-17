@@ -30,7 +30,7 @@ from source.lib.direct import DirectController
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="1.4.0",
+    version="1.4.1",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
@@ -284,6 +284,15 @@ async def route_search_place_by_loc(
     return await googlemapsapis.searchByLocation(lat, lng, keyword)
 
 
+@app.get("/address_by_loc", tags=["Location"], name="Get address by location")
+async def route_address_by_loc(
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    lat: float,
+    lng: float,
+):
+    return await googlemapsapis.searchByLocation(lat, lng, "", True)
+
+
 @app.get("/health", tags=["monitoring"])
 def route_health():
     return True
@@ -295,7 +304,7 @@ if __name__ == "__main__":
         "source.api:app",
         host="0.0.0.0",
         port=int(os.getenv("PORT")),
-        # workers=1,
-        workers=5,
+        workers=1,
+        # workers=5,
         reload=False,
     )
