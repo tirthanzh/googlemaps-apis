@@ -5,7 +5,7 @@ async def main():
     places = Places()
     places.init()
 
-    await places.directionSearch("bandung", "jakarta", "rest area")
+    await places.searchByLocation(-6.2527692, 106.7606981, "resto")
     await places.close()
 
 
