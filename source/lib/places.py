@@ -52,6 +52,7 @@ class Places(BaseClass):
         keyword: str,
         place_specific: str = None,
         next_cursor: str = None,
+        use_web_result: bool = False,
     ):
         import hashlib
         import json
@@ -71,22 +72,40 @@ class Places(BaseClass):
 
         keyword = keyword.strip()
         if next_cursor:
-            return await self.searchFetchWithCursor(next_cursor)
+            return await self.searchFetchWithCursor(
+                next_cursor,
+                use_web_result=use_web_result,
+            )
         if place_specific:
-            return await self.searchInSpecificPlace(place_specific, keyword)
+            return await self.searchInSpecificPlace(
+                place_specific,
+                keyword,
+                use_web_result=use_web_result,
+            )
         if m := re.search(r"^http(s)?://.*/maps/place/([^/]+).+/data=!.+", keyword):
             k = unquote_plus(m.group(2))
             link = keyword.replace("/place/", "/search/")
-            requiredInput = await self.extractFirstHtmlSearch(link, k)
+            requiredInput = await self.extractFirstHtmlSearch(
+                link,
+                k,
+                use_web_result=use_web_result,
+            )
         else:
             requiredInput = await self.extractFirstHtmlSearch(
-                f"https://www.google.com/maps/search/{quote_plus(keyword)}", keyword
+                f"https://www.google.com/maps/search/{quote_plus(keyword)}",
+                keyword,
+                use_web_result=use_web_result,
             )
         redis.setex(name_cache, 86400, json.dumps(requiredInput))
         return requiredInput
 
     async def searchByLocation(
-        self, lat: float, lng: float, keyword: str, address_only=False
+        self,
+        lat: float,
+        lng: float,
+        keyword: str,
+        address_only=False,
+        use_web_result=False,
     ):
         url = f"https://www.google.com/maps/?q={round(lat, 7)},{round(lng, 7)}"
         print(url)
@@ -124,7 +143,10 @@ class Places(BaseClass):
         try:
             raw_address = output[0][1][0][14][183][2][2][0]
             address = None
-            address_res = await self.search(raw_address)
+            address_res = await self.search(
+                raw_address,
+                use_web_result=use_web_result,
+            )
             if len(address_res["items"]) > 0:
                 address = address_res["items"][0]["address"]
         except:
@@ -159,7 +181,10 @@ class Places(BaseClass):
         )
 
         FilePack("temp/text_loc_first.json", "w").wjson(raw)
-        result = await self.extractSearch(raw)
+        result = await self.extractSearch(
+            raw,
+            use_web_result=use_web_result,
+        )
         FilePack("temp/result_search_loc.json", "w").wjson(result, 2)
 
         return {
@@ -168,7 +193,9 @@ class Places(BaseClass):
             "size": len(result),
         }
 
-    async def directionSearch(self, start_loc: str, end_loc: str, keyword: str):
+    async def directionSearch(
+        self, start_loc: str, end_loc: str, keyword: str, use_web_result=False
+    ):
         res = await self.req.get(
             f"https://www.google.com/maps/dir/{quote_plus(start_loc)}/{quote_plus(end_loc)}/",
             headers=headers,
@@ -210,26 +237,21 @@ class Places(BaseClass):
                 74: f"1s{kei}",
             },
         )
-        text_direction_res = (
-            str(
-                await (
-                    await self.req.get(
-                        "https://www.google.com/maps/preview/directions",
-                        params={
-                            "authuser": 0,
-                            "hl": "id",
-                            "gl": "id",
-                            "pb": pb_direction,
-                        },
-                        headers=headers,
-                    )
-                ).aread(),
-                "utf8",
-            )[9:-1]
-            .replace("\\'", "'")
-            .replace("\\xe2\\x80\\x93", " ")
-            .replace('\\\\"', '\\"')
-        )
+        text_direction_res = str(
+            await (
+                await self.req.get(
+                    "https://www.google.com/maps/preview/directions",
+                    params={
+                        "authuser": 0,
+                        "hl": "id",
+                        "gl": "id",
+                        "pb": pb_direction,
+                    },
+                    headers=headers,
+                )
+            ).aread(),
+            "utf8",
+        )[5:]
         FilePack("temp/text_direction_res.json", "w").write(text_direction_res)
         direction_res = loads(text_direction_res)
 
@@ -271,7 +293,10 @@ class Places(BaseClass):
             },
         )
         first_result = loads((await first_res.aread())[:-6])
-        result = await self.extractSearch(loads(first_result["d"][5:]))
+        result = await self.extractSearch(
+            loads(first_result["d"][5:]),
+            use_web_result=use_web_result,
+        )
 
         result_final = {
             "items": BaseClass.sort_by_distance(
@@ -282,8 +307,12 @@ class Places(BaseClass):
 
         return result_final
 
-    async def searchInSpecificPlace(self, placeKeyword: str, keyword: str):
-        detailRequired = (await self.search(placeKeyword))["items"]
+    async def searchInSpecificPlace(
+        self, placeKeyword: str, keyword: str, use_web_result=False
+    ):
+        detailRequired = (await self.search(placeKeyword, use_web_result=False))[
+            "items"
+        ]
         if len(detailRequired) == 0:
             return {"error": "place not found"}
         detailRequired = detailRequired[0]
@@ -299,9 +328,7 @@ class Places(BaseClass):
         result = {
             "nearby": {"search_link": search_link, **detailRequired},
             **await self.extractFirstHtmlSearch(
-                search_link,
-                keyword,
-                sets,
+                search_link, keyword, sets, use_web_result=use_web_result
             ),
         }
         result["items"] = BaseClass.sort_by_distance(
@@ -309,7 +336,11 @@ class Places(BaseClass):
         )
         return result
 
-    async def searchFetchWithCursor(self, next_cursor: dict):
+    async def searchFetchWithCursor(
+        self,
+        next_cursor: dict,
+        use_web_result=False,
+    ):
         params = {
             "tbm": "map",
             "authuser": "0",
@@ -324,7 +355,10 @@ class Places(BaseClass):
         output = loads(loads((await res.aread()).decode()[0:-6])["d"][5:])
         splitedPb = next_cursor["replace"]["pb"].split("!")
         if next_cursor["type"] == 1:
-            items = await self.extractSearch(output)
+            items = await self.extractSearch(
+                output,
+                use_web_result=use_web_result,
+            )
             if len(items) >= 20:
                 sets = {
                     149: "1b1",
@@ -341,13 +375,22 @@ class Places(BaseClass):
             }
         elif next_cursor["type"] == 2:
             return {
-                "items": (items := await self.extractSearch(output)),
+                "items": (
+                    items := await self.extractSearch(
+                        output,
+                        use_web_result=use_web_result,
+                    )
+                ),
                 "size": len(items),
                 "next_cursor": None,
             }
 
     async def extractFirstHtmlSearch(
-        self, url: str, keyword: str = None, setsSpecific=None
+        self,
+        url: str,
+        keyword: str = None,
+        setsSpecific=None,
+        use_web_result=False,
     ):
         res = await self.req.get(url, headers=headers)
         html = (await res.aread()).decode()
@@ -363,10 +406,17 @@ class Places(BaseClass):
         FilePack("temp/initial.json", "w").wjson(initialData, 2)
         try:
             output = loads(initialData[3][2][5:])
-            items = await self.extractSearch(output)
+            items = await self.extractSearch(
+                output,
+                use_web_result=use_web_result,
+            )
         except:
             output = loads(initialData[3][6][5:])
-            items = await self.extractSearch(output, True)
+            items = await self.extractSearch(
+                output,
+                True,
+                use_web_result=use_web_result,
+            )
         FilePack("temp/output.json", "w").wjson(output, 2)
         next_cursor = None
         if len(items) >= 20:
@@ -400,11 +450,11 @@ class Places(BaseClass):
         }
 
     @staticmethod
-    async def extractSearch(data: list, isSingleResult=False):
+    async def extractSearch(data: list, isSingleResult=False, use_web_result=False):
         result = []
         if isSingleResult:
             item = data[6]
-            res = await ExtractorPlace(item).extract()
+            res = await ExtractorPlace(item, use_web_result).extract()
             pb = BaseClass.setModifedPb(
                 templatePbSearchDetail,
                 {
@@ -423,7 +473,10 @@ class Places(BaseClass):
             for i, item in enumerate(data[0][1]):
                 try:
                     item = item[14]
-                    res = await ExtractorPlace(item).extract()
+                    res = await ExtractorPlace(
+                        item,
+                        use_web_result,
+                    ).extract()
                     pb = BaseClass.setModifedPb(
                         templatePbSearchDetail,
                         {

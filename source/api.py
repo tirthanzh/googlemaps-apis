@@ -30,7 +30,7 @@ from source.lib.direct import DirectController
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="2.0.12-beta",
+    version="2.1.1",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
@@ -198,9 +198,12 @@ async def route_search_place(
     keyword: str,
     current_user: Annotated[User, Depends(get_current_active_user)],
     place_specific: str = None,
+    use_web_result: bool = False,
     next_cursor: Dict[str, Any] = None,
 ):
-    return await googlemapsapis.search(keyword, place_specific, next_cursor)
+    return await googlemapsapis.search(
+        keyword, place_specific, next_cursor, use_web_result=use_web_result
+    )
 
 
 directcontroller = DirectController()
@@ -241,8 +244,11 @@ async def route_search_place(
     current_user: Annotated[User, Depends(get_current_active_user)],
     from_location: str = None,
     dest_location: str = None,
+    use_web_result: bool = False,
 ):
-    return await googlemapsapis.directionSearch(from_location, dest_location, keyword)
+    return await googlemapsapis.directionSearch(
+        from_location, dest_location, keyword, use_web_result=use_web_result
+    )
 
 
 @app.get("/review_place", tags=["Review"], name="Get reviews of place")
@@ -262,12 +268,16 @@ async def route_review_place(
 @app.get("/detail_place", tags=["Place"], name="Get details of place")
 @cache(expire=86400)
 async def route_detail_place(
-    url: str, current_user: Annotated[User, Depends(get_current_active_user)]
+    url: str,
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    use_web_result: bool = False,
 ):
     if m := re.search(r"^http(s)?://.*/maps/place/([^/]+).+/data=!.+", url):
         k = unquote_plus(m.group(2))
         link = url.replace("/place/", "/search/")
-        requiredInput = await googlemapsapis.extractFirstHtmlSearch(link, k)
+        requiredInput = await googlemapsapis.extractFirstHtmlSearch(
+            link, k, use_web_result=use_web_result
+        )
 
         return requiredInput["items"][0]
     else:
@@ -281,8 +291,11 @@ async def route_search_place_by_loc(
     keyword: str,
     lat: float,
     lng: float,
+    use_web_result: bool = False,
 ):
-    return await googlemapsapis.searchByLocation(lat, lng, keyword)
+    return await googlemapsapis.searchByLocation(
+        lat, lng, keyword, use_web_result=use_web_result
+    )
 
 
 @app.get("/address_by_loc", tags=["Location"], name="Get address by location")

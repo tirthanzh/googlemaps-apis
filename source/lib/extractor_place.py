@@ -1,37 +1,37 @@
-# from httpx import AsyncClient, Timeout
+from httpx import AsyncClient, Timeout
 import jmespath
 import json
+from pyquery import PyQuery
 
-# from icecream import ic
-# from pyquery import PyQuery
+proxy = "http://81fb307f0467ebbbdc78:9db6327785d5c441@gw.dataimpulse.com:823"
+extractor_req = AsyncClient(
+    **{
+        "headers": {
+            "priority": "u=1, i",
+            "referer": "https://www.google.com/",
+            "sec-ch-ua": '"Google Chrome";v="129", "Not=A?Brand";v="8", "Chromium";v="129"',
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": '"Linux"',
+            "sec-fetch-dest": "empty",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-site": "same-origin",
+            "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
+            "x-goog-ext-353267353-jspb": "[null,null,null,147535]",
+            "x-maps-diversion-context-bin": "CAE=",
+        },
+        "timeout": Timeout(10.0, connect=30.0, read=60.0, write=60.0),
+    },
+    proxies={
+        "http://": proxy,
+        "https://": proxy,
+    },
+)
 
 
 class ExtractorPlace:
-    def __init__(self, data: list):
-        # proxy = "http://81fb307f0467ebbbdc78:9db6327785d5c441@gw.dataimpulse.com:823"
-        # self.req = AsyncClient(
-        #     **{
-        #         "headers": {
-        #             "priority": "u=1, i",
-        #             "referer": "https://www.google.com/",
-        #             "sec-ch-ua": '"Google Chrome";v="129", "Not=A?Brand";v="8", "Chromium";v="129"',
-        #             "sec-ch-ua-mobile": "?0",
-        #             "sec-ch-ua-platform": '"Linux"',
-        #             "sec-fetch-dest": "empty",
-        #             "sec-fetch-mode": "cors",
-        #             "sec-fetch-site": "same-origin",
-        #             "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
-        #             "x-goog-ext-353267353-jspb": "[null,null,null,147535]",
-        #             "x-maps-diversion-context-bin": "CAE=",
-        #         },
-        #         "timeout": Timeout(10.0, connect=30.0, read=60.0, write=60.0),
-        #     },
-        #     proxies={
-        #         "http://": proxy,
-        #         "https://": proxy,
-        #     },
-        # )
+    def __init__(self, data: list, use_web_result=False):
         self.data = data
+        self.use_web_result = use_web_result
         with open("temp/raw.json", "w") as f:
             f.write(json.dumps(self.data))
 
@@ -140,7 +140,7 @@ class ExtractorPlace:
 
     async def getWebResults(self):
         result = list()
-        response = await self.req.get(self.data[174][0])
+        response = await extractor_req.get(self.data[174][0])
         html: PyQuery = PyQuery((await response.aread()).decode())
         try:
             result = [
@@ -334,5 +334,5 @@ class ExtractorPlace:
             **self.getHotelDetail(),
             **self.getRestaurantDetail(),
             **self.getPopularTimes(),
-            # **(await self.getWebResults()),
+            **(await self.getWebResults() if self.use_web_result else {}),
         }
