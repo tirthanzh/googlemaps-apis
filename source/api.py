@@ -306,7 +306,7 @@ if __name__ == "__main__":
         "source.api:app",
         host="0.0.0.0",
         port=int(os.getenv("PORT")),
-        workers=1,
-        # workers=5,
+        # workers=1,
+        workers=5,
         reload=False,
     )
