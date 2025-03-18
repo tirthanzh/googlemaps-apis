@@ -275,6 +275,7 @@ async def route_detail_place(
 
 
 @app.get("/search_places_by_loc", tags=["Place"], name="Search places by location")
+@cache(expire=86400)
 async def route_search_place_by_loc(
     current_user: Annotated[User, Depends(get_current_active_user)],
     keyword: str,
@@ -285,6 +286,7 @@ async def route_search_place_by_loc(
 
 
 @app.get("/address_by_loc", tags=["Location"], name="Get address by location")
+@cache(expire=86400)
 async def route_address_by_loc(
     current_user: Annotated[User, Depends(get_current_active_user)],
     lat: float,
