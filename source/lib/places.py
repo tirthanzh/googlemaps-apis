@@ -57,9 +57,9 @@ class Places(BaseClass):
         import hashlib
         import json
 
-        name_cache = hashlib.md5(
+        name_cache = f"fastapi-cache:places:{hashlib.md5(
             f"{keyword}-{place_specific}-{next_cursor}-{use_web_result}".encode()
-        ).hexdigest()
+        ).hexdigest()}"
 
         cached_result = redis.get(name_cache)
         if cached_result:
@@ -96,9 +96,7 @@ class Places(BaseClass):
                 keyword,
                 use_web_result=use_web_result,
             )
-        redis.setex(
-            f"fastapi-cache:places:{name_cache}", 86400, json.dumps(requiredInput)
-        )
+        redis.setex(name_cache, 86400, json.dumps(requiredInput))
         return requiredInput
 
     async def searchByLocation(
