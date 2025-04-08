@@ -186,7 +186,6 @@ class Places(BaseClass):
             use_web_result=use_web_result,
         )
         FilePack("temp/result_search_loc.json", "w").wjson(result, 2)
-
         return {
             "address": address or raw_address,
             "items": BaseClass.sort_by_distance(result, zyx[2], zyx[1]),
@@ -217,7 +216,10 @@ class Places(BaseClass):
         try:
             output = loads(initialData[3][4][5:])
         except:
-            output = loads(initialData[3][6][5:])
+            try:
+                output = loads(initialData[3][6][5:])
+            except:
+                output = loads(initialData[3][2][5:])
         FilePack("temp/output.json", "w").wjson(output, 2)
 
         pb_direction = self.setModifedPb(
@@ -411,7 +413,12 @@ class Places(BaseClass):
                 use_web_result=use_web_result,
             )
         except:
-            output = loads(initialData[3][6][5:])
+            try:
+                output = loads(initialData[3][6][5:])
+            except:
+                output = loads(initialData[3][2][5:])
+            FilePack("temp/output.json", "w").wjson(output, 2)
+
             items = await self.extractSearch(
                 output,
                 True,
@@ -453,7 +460,7 @@ class Places(BaseClass):
     async def extractSearch(data: list, isSingleResult=False, use_web_result=False):
         result = []
         if isSingleResult:
-            item = data[6]
+            item = data[0][1][0][14]
             res = await ExtractorPlace(item, use_web_result).extract()
             pb = BaseClass.setModifedPb(
                 templatePbSearchDetail,
@@ -470,9 +477,19 @@ class Places(BaseClass):
             )
             result.append(res)
         else:
-            for i, item in enumerate(data[0][1]):
+            try:
+                place_list = data[0][1]
+                if len(place_list) > 0:
+                    _test = place_list[1][1]
+            except Exception as e:
+                place_list = data[64]
+
+            for i, item in enumerate(place_list):
                 try:
-                    item = item[14]
+                    if len(item) == 2:
+                        item = item[1]
+                    else:
+                        item = item[14]
                     res = await ExtractorPlace(
                         item,
                         use_web_result,
@@ -493,7 +510,10 @@ class Places(BaseClass):
                         f"https://www.google.com/maps/place/{quote_plus(res['name'])}/data={pb}?authuser=0&hl=id&rclk=1"
                     )
                     result.append(res)
-                except:
+                except Exception as e:
+                    from traceback import print_exception
+
+                    print_exception(e)
                     pass
 
         return result

@@ -30,7 +30,7 @@ from source.lib.direct import DirectController
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="2.1.1",
+    version="2.1.3",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
