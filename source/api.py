@@ -30,7 +30,7 @@ from source.lib.direct import DirectController
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="2.1.4",
+    version="2.1.8",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
@@ -280,6 +280,18 @@ async def route_detail_place(
         )
 
         return requiredInput["items"][0]
+    elif url.startswith("https://maps.app.goo.gl/"):
+        res = await googlemapsapis.req.get(url)
+        link = res.headers.get("location")
+        if not link:
+            return HTTPException(404, "link not found")
+        k = unquote_plus(link.split("/maps/place/")[1].split("/data=")[0])
+        # link = link.replace("/place/", "/search/")
+        requiredInput = await googlemapsapis.extractFirstHtmlSearch(
+            link, k, use_web_result=use_web_result
+        )
+        return requiredInput["items"][0]
+
     else:
         return (await googlemapsapis.search(url))["items"][0]
 

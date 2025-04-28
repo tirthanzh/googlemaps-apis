@@ -58,7 +58,7 @@ class Places(BaseClass):
         import json
 
         name_cache = f"fastapi-cache:places:{hashlib.md5(
-            f"{keyword}-{place_specific}-{next_cursor}-{use_web_result}".encode()
+            f'{keyword}-{place_specific}-{next_cursor}-{use_web_result}'.encode()
         ).hexdigest()}"
 
         cached_result = redis.get(name_cache)
@@ -460,7 +460,14 @@ class Places(BaseClass):
     async def extractSearch(data: list, isSingleResult=False, use_web_result=False):
         result = []
         if isSingleResult:
-            item = data[0][1][0][14]
+            item = data[6]
+            if not isinstance(item, list):
+                item = data[0][1][0][14]
+            with open("test.json", "w") as f:
+                from json import dump
+
+                dump(data, f)
+            print(item, "single")
             res = await ExtractorPlace(item, use_web_result).extract()
             pb = BaseClass.setModifedPb(
                 templatePbSearchDetail,
@@ -490,6 +497,8 @@ class Places(BaseClass):
                         item = item[1]
                     else:
                         item = item[14]
+                    print(item, "list")
+
                     res = await ExtractorPlace(
                         item,
                         use_web_result,

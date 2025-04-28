@@ -326,13 +326,13 @@ class ExtractorPlace:
 
     async def extract(self):
         return {
-            **self.base(),
-            **self.getScheduler(),
-            **self.getDetail(),
-            **self.getTags(),
-            **self.getDescription(),
-            **self.getHotelDetail(),
-            **self.getRestaurantDetail(),
-            **self.getPopularTimes(),
+            **(self.base() or {}),
+            **(self.getScheduler() or {}),
+            **(self.getDetail() or {}),
+            **(self.getTags() or {}),
+            **(self.getDescription() or {}),
+            **(self.getHotelDetail() or {}),
+            **(self.getRestaurantDetail() or {}),
+            **(self.getPopularTimes() or {}),
             **(await self.getWebResults() if self.use_web_result else {}),
         }

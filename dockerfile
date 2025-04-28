@@ -1,4 +1,4 @@
-FROM python:3.11.9-alpine3.20
+FROM python:3.12.3-alpine3.20
 
 COPY ./requirements.txt /
 WORKDIR /

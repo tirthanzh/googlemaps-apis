@@ -7,10 +7,10 @@ db = UserDatabase()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 print(
     db.add_user(
-        "nathan",
+        "aduhmas",
         {
-            "username": "nathan",
-            "hashed_password": pwd_context.hash("n4th4nDE"),
+            "username": "aduhmas",
+            "hashed_password": pwd_context.hash("4duhm4s"),
             "disabled": False,
         },
     )
