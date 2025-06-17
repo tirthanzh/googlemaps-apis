@@ -4,9 +4,10 @@ metadata:
   name: config-googlemapsapis
 data:
   env: |
-    PORT=7171
+    PORT=5174
     SECRET_KEY=siapakah pacar tirtha hehe
     ALGORITHM=HS256
     FIRST_ACCOUNT_PASSWORD=mudik_pipeline
     FIRST_ACCOUNT=p1p3l1n3mud1k
     TOKEN_EXPIRE_HOURS=12
+    BOT_TOKEN=6043738796:AAHSlybMrIjK3SUwhf46d-I7ydfKD-FB61k

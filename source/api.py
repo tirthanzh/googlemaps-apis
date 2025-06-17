@@ -1,14 +1,11 @@
 from fastapi import FastAPI, Depends, HTTPException, status, Query
 from uvicorn import run
 from dotenv import load_dotenv
-import jmespath
-import srsly
 
 load_dotenv()
 from urllib.parse import unquote_plus
 from typing import Dict, Any
 import re
-from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 import jwt
@@ -26,11 +23,12 @@ import os
 from . import GooglemapsAPIs
 from source.lib.user_database import UserDatabase
 from source.lib.direct import DirectController
+from source.route_warps import show_errors
 
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="2.1.8",
+    version="3.0.6",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
@@ -129,6 +127,7 @@ async def get_current_active_user(
 
 
 @app.post("/token")
+@show_errors
 async def login_for_access_token(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
 ) -> Token:
@@ -155,6 +154,7 @@ googlemapsapis.init()
     name="Photos or videos review of place",
 )
 @cache(expire=86400)
+@show_errors
 async def route_photos_reviews(
     url: str,
     current_user: Annotated[User, Depends(get_current_active_user)],
@@ -166,6 +166,7 @@ async def route_photos_reviews(
 
 @app.get("/category_id", tags=["Media"], name="Get Category Id of place")
 @cache(expire=86400)
+@show_errors
 async def route_categoryId(
     url: str, current_user: Annotated[User, Depends(get_current_active_user)]
 ):
@@ -194,6 +195,7 @@ Request body for next_cursor object.\n
     name="Search places by keyword",
     description=search_place_description,
 )
+@show_errors
 async def route_search_place(
     keyword: str,
     current_user: Annotated[User, Depends(get_current_active_user)],
@@ -214,6 +216,7 @@ directcontroller = DirectController()
     tags=["Direct"],
 )
 @cache(expire=900)
+@show_errors
 async def return_test(
     current_user: Annotated[User, Depends(get_current_active_user)],
     start_location: str = Query(),
@@ -239,6 +242,7 @@ async def return_test(
     description="find places on road in rute",
 )
 @cache(expire=86400)
+@show_errors
 async def route_search_place(
     keyword: str,
     current_user: Annotated[User, Depends(get_current_active_user)],
@@ -253,6 +257,7 @@ async def route_search_place(
 
 @app.get("/review_place", tags=["Review"], name="Get reviews of place")
 @cache(expire=3600)
+@show_errors
 async def route_review_place(
     current_user: Annotated[User, Depends(get_current_active_user)],
     url: str = None,
@@ -267,6 +272,7 @@ async def route_review_place(
 
 @app.get("/detail_place", tags=["Place"], name="Get details of place")
 @cache(expire=86400)
+@show_errors
 async def route_detail_place(
     url: str,
     current_user: Annotated[User, Depends(get_current_active_user)],
@@ -298,6 +304,7 @@ async def route_detail_place(
 
 @app.get("/search_places_by_loc", tags=["Place"], name="Search places by location")
 @cache(expire=86400)
+@show_errors
 async def route_search_place_by_loc(
     current_user: Annotated[User, Depends(get_current_active_user)],
     keyword: str,
@@ -312,6 +319,7 @@ async def route_search_place_by_loc(
 
 @app.get("/address_by_loc", tags=["Location"], name="Get address by location")
 @cache(expire=86400)
+@show_errors
 async def route_address_by_loc(
     current_user: Annotated[User, Depends(get_current_active_user)],
     lat: float,
@@ -321,6 +329,7 @@ async def route_address_by_loc(
 
 
 @app.get("/health", tags=["monitoring"])
+@show_errors
 def route_health():
     return True
 

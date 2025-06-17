@@ -3,8 +3,10 @@ import jmespath
 from json import loads
 from urllib.parse import quote_plus, unquote_plus
 from time import time
-from ..helper.fs import FilePack
 from .extractor_place import ExtractorPlace
+from .extract_region_response import ExtractRegionResponse
+from jmespath.exceptions import JMESPathTypeError
+from traceback import print_exception
 
 headers = {
     "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
@@ -68,7 +70,6 @@ class Places(BaseClass):
             return result_final
 
         print("Cache miss, fetching data...")
-        # --- Lanjutkan dengan request ke Google Maps ---
 
         keyword = keyword.strip()
         if next_cursor:
@@ -96,7 +97,7 @@ class Places(BaseClass):
                 keyword,
                 use_web_result=use_web_result,
             )
-        redis.setex(name_cache, 86400, json.dumps(requiredInput))
+        redis.set(name_cache, json.dumps(requiredInput), ex=86400)
         return requiredInput
 
     async def searchByLocation(
@@ -108,13 +109,9 @@ class Places(BaseClass):
         use_web_result=False,
     ):
         url = f"https://www.google.com/maps/?q={round(lat, 7)},{round(lng, 7)}"
-        print(url)
         html = str(await (await self.req.get(url)).aread(), "utf8")
 
-        FilePack("temp/by_loc.html", "w").write(html)
-
         kei = html.split("kEI='", 1)[-1].split("';", 1)[0]
-        print(kei)
         initialData = loads(
             re.split(
                 r";\s*window\.APP_",
@@ -122,10 +119,8 @@ class Places(BaseClass):
                 2,
             )[0]
         )
-        FilePack("temp/loc_initial.json", "w").wjson(initialData, 2)
 
         output = loads(initialData[3][2][5:])
-        FilePack("temp/loc_output.json", "w").wjson(output, 2)
         zyx = initialData[0][0]
         pb = self.setModifedPb(
             templatePbSearchByLoc,
@@ -180,12 +175,10 @@ class Places(BaseClass):
             )["d"][5:]
         )
 
-        FilePack("temp/text_loc_first.json", "w").wjson(raw)
         result = await self.extractSearch(
             raw,
             use_web_result=use_web_result,
         )
-        FilePack("temp/result_search_loc.json", "w").wjson(result, 2)
         return {
             "address": address or raw_address,
             "items": BaseClass.sort_by_distance(result, zyx[2], zyx[1]),
@@ -204,7 +197,6 @@ class Places(BaseClass):
         event_id = res.headers.get("x-event-id")
 
         kei = html.split("kEI='", 1)[-1].split("';", 1)[0]
-        print(kei)
         initialData = loads(
             re.split(
                 r";\s*window\.APP_",
@@ -212,7 +204,6 @@ class Places(BaseClass):
                 2,
             )[0]
         )
-        FilePack("temp/initial.json", "w").wjson(initialData, 2)
         try:
             output = loads(initialData[3][4][5:])
         except:
@@ -220,7 +211,6 @@ class Places(BaseClass):
                 output = loads(initialData[3][6][5:])
             except:
                 output = loads(initialData[3][2][5:])
-        FilePack("temp/output.json", "w").wjson(output, 2)
 
         pb_direction = self.setModifedPb(
             templatePbDirection,
@@ -254,10 +244,7 @@ class Places(BaseClass):
             ).aread(),
             "utf8",
         )[5:]
-        FilePack("temp/text_direction_res.json", "w").write(text_direction_res)
         direction_res = loads(text_direction_res)
-
-        FilePack("temp/direction.json", "w").wjson(direction_res)
 
         session = loads(f'"{direction_res[6][4][0][1][3][2][20]}"')
 
@@ -405,7 +392,6 @@ class Places(BaseClass):
                 2,
             )[0]
         )
-        FilePack("temp/initial.json", "w").wjson(initialData, 2)
         try:
             output = loads(initialData[3][2][5:])
             items = await self.extractSearch(
@@ -417,37 +403,39 @@ class Places(BaseClass):
                 output = loads(initialData[3][6][5:])
             except:
                 output = loads(initialData[3][2][5:])
-            FilePack("temp/output.json", "w").wjson(output, 2)
-
             items = await self.extractSearch(
                 output,
                 True,
                 use_web_result=use_web_result,
             )
-        FilePack("temp/output.json", "w").wjson(output, 2)
+            if items == 404:
+                return {"error": "not found"}
         next_cursor = None
         if len(items) >= 20:
-            type = 1
-            sets = {
-                3: f"1d{initialData[0][0][0]}",
-                4: f"2d{initialData[0][0][1]}",
-                5: f"3d{initialData[0][0][2]}",
-                119: f"1s{kei}",
-                306: f"9s{output[0][1][0][9]}",
-            }
-            pb = self.setModifedPb(
-                templatePbSearch,
-                sets,
-            )
-            next_cursor = {
-                "type": type,
-                "replace": {
-                    "q": keyword,
-                    "psi": f"{kei}.{int(time())}.1",
-                    "ech": 1,
-                    "pb": pb,
-                },
-            }
+            try:
+                type = 1
+                sets = {
+                    3: f"1d{initialData[0][0][0]}",
+                    4: f"2d{initialData[0][0][1]}",
+                    5: f"3d{initialData[0][0][2]}",
+                    119: f"1s{kei}",
+                    306: f"9s{output[0][1][0][9]}",
+                }
+                pb = self.setModifedPb(
+                    templatePbSearch,
+                    sets,
+                )
+                next_cursor = {
+                    "type": type,
+                    "replace": {
+                        "q": keyword,
+                        "psi": f"{kei}.{int(time())}.1",
+                        "ech": 1,
+                        "pb": pb,
+                    },
+                }
+            except:
+                pass
         if setsSpecific:
             next_cursor = None
         return {
@@ -457,18 +445,62 @@ class Places(BaseClass):
         }
 
     @staticmethod
+    async def extractEachPlaceList(item: list, store: dict, use_web_result=False):
+        try:
+            if isinstance(item, list) and item[0] == None and isinstance(item[1], list):
+                item = item[1]
+            try:
+                res = await ExtractorPlace(
+                    item,
+                    use_web_result,
+                ).extract()
+                if res["search_path"].startswith("/m/") and res["rating_star"] == None:
+                    try:
+                        res = await ExtractRegionResponse(item).extract()
+                        store["result"].append(res)
+                    except Exception as e:
+                        print_exception(e)
+                    return
+                pb = BaseClass.setModifedPb(
+                    templatePbSearchDetail,
+                    {
+                        3: quote_plus(f"1s{res['item_id']}"),
+                        5: quote_plus(f"3d{round(res['coordinate'][0], 7)}"),
+                        6: quote_plus(f"4d{round(res['coordinate'][1], 7)}"),
+                        7: quote_plus(f"16s{res['search_path']}").replace("/", "%2F"),
+                        8: quote_plus(f"19s{res['place_id']}"),
+                    },
+                )
+                res["url"] = (
+                    f"https://www.google.com/maps/place/{quote_plus(res['name'])}/data={pb}?authuser=0&hl=id&rclk=1"
+                )
+                store["result"].append(res)
+            except JMESPathTypeError:
+                try:
+                    res = await ExtractRegionResponse(item).extract()
+                    store["result"].append(res)
+                except Exception as e:
+
+                    print_exception(e)
+        except Exception as e:
+
+            store["has_err"] = e
+            pass
+
+    @staticmethod
     async def extractSearch(data: list, isSingleResult=False, use_web_result=False):
         result = []
         if isSingleResult:
             item = data[6]
+
             if not isinstance(item, list):
                 item = data[0][1][0][14]
-            with open("test.json", "w") as f:
-                from json import dump
-
-                dump(data, f)
-            print(item, "single")
-            res = await ExtractorPlace(item, use_web_result).extract()
+            try:
+                res = await ExtractorPlace(item, use_web_result).extract()
+            except JMESPathTypeError:
+                return [await ExtractRegionResponse(data[0][1][0][14]).extract()]
+            if res["search_path"].startswith("/m/") and res["rating_star"] == None:
+                return [await ExtractRegionResponse(data[0][1][0][14]).extract()]
             pb = BaseClass.setModifedPb(
                 templatePbSearchDetail,
                 {
@@ -484,47 +516,33 @@ class Places(BaseClass):
             )
             result.append(res)
         else:
-            try:
-                place_list = data[0][1]
-                if len(place_list) > 0:
-                    _test = place_list[1][1]
-            except Exception as e:
+            if isinstance(data[64], list):
                 place_list = data[64]
+                print("is 64")
+            else:
+                if len(data[0][1]) == 1:
+                    return [await ExtractRegionResponse(data).extract()]
+                elif len(data[0][1]) > 1:
+                    place_list = [i[14] for i in data[0][1][1:]]
+                    import json
 
+                    print("is 0.1", len(place_list))
+
+                else:
+                    return []
+            task = []
+            store = {"result": result, "has_err": None}
             for i, item in enumerate(place_list):
-                try:
-                    if len(item) == 2:
-                        item = item[1]
-                    else:
-                        item = item[14]
-                    print(item, "list")
+                task.append(Places.extractEachPlaceList(item, store, use_web_result))
+            from asyncio import gather
 
-                    res = await ExtractorPlace(
-                        item,
-                        use_web_result,
-                    ).extract()
-                    pb = BaseClass.setModifedPb(
-                        templatePbSearchDetail,
-                        {
-                            3: quote_plus(f"1s{res['item_id']}"),
-                            5: quote_plus(f"3d{round(res['coordinate'][0], 7)}"),
-                            6: quote_plus(f"4d{round(res['coordinate'][1], 7)}"),
-                            7: quote_plus(f"16s{res['search_path']}").replace(
-                                "/", "%2F"
-                            ),
-                            8: quote_plus(f"19s{res['place_id']}"),
-                        },
-                    )
-                    res["url"] = (
-                        f"https://www.google.com/maps/place/{quote_plus(res['name'])}/data={pb}?authuser=0&hl=id&rclk=1"
-                    )
-                    result.append(res)
-                except Exception as e:
-                    from traceback import print_exception
+            await gather(*task)
+            if len(result) == 0 and store["has_err"]:
+                from source.lib.extractor_exception import ExtractorError
 
-                    print_exception(e)
-                    pass
-
+                raise ExtractorError("Extract Error: ", store["has_err"]) from store[
+                    "has_err"
+                ]
         return result
 
     async def main(self):

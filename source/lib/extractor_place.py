@@ -1,7 +1,7 @@
 from httpx import AsyncClient, Timeout
 import jmespath
 import json
-from pyquery import PyQuery
+from bs4 import BeautifulSoup
 
 proxy = "http://81fb307f0467ebbbdc78:9db6327785d5c441@gw.dataimpulse.com:823"
 extractor_req = AsyncClient(
@@ -32,11 +32,9 @@ class ExtractorPlace:
     def __init__(self, data: list, use_web_result=False):
         self.data = data
         self.use_web_result = use_web_result
-        with open("temp/raw.json", "w") as f:
-            f.write(json.dumps(self.data))
 
     def base(self):
-        return jmespath.search(
+        r = jmespath.search(
             """
             {
                 name: @[11],
@@ -52,6 +50,7 @@ class ExtractorPlace:
             """,
             self.data,
         )
+        return r
 
     def getScheduler(self):
         result = None
@@ -141,14 +140,15 @@ class ExtractorPlace:
     async def getWebResults(self):
         result = list()
         response = await extractor_req.get(self.data[174][0])
-        html: PyQuery = PyQuery((await response.aread()).decode())
+
+        html = BeautifulSoup(await response.aread(), "html.parser")
         try:
             result = [
                 {
-                    "name": PyQuery(item).find('div[role="heading"]').text(),
-                    "desc": PyQuery(item).find("g-card-section div.r1JIJb").text(),
+                    "name": item.select_one('div[role="heading"]').text,
+                    "desc": item.select_one("g-card-section div.r1JIJb").text,
                 }
-                for item in html.find('div[role="button"]')
+                for item in html.select('div[role="button"]')
             ]
         except:
             pass
@@ -285,14 +285,12 @@ class ExtractorPlace:
                             "summary": time[2],
                             "score": time[1],
                         }
-                # print(self.data[84][6])
                 real_time = {
                     "day": daymap_real_time[self.data[84][1]],
                     "summary": self.data[84][6],
                     "score": self.data[84][7][1],
                     "time": self.data[84][7][0],
                 }
-                print(real_time)
 
         except:
             pass
