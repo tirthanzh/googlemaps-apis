@@ -1,5 +1,4 @@
 from .baseclass import BaseClass, re
-import jmespath
 from json import loads
 from urllib.parse import quote_plus, unquote_plus
 from time import time
@@ -374,6 +373,42 @@ class Places(BaseClass):
                 "next_cursor": None,
             }
 
+    async def extractByItemId(self, url_or_itemId: str, use_web_result=False):
+        from fastapi.exceptions import HTTPException
+
+        if url_or_itemId.startswith("http"):
+            res = await self.req.get(url_or_itemId, headers=headers)
+        elif url_or_itemId.startswith("0x") and ":" in url_or_itemId:
+            res = await self.req.get(
+                f"https://www.google.com/maps/preview/place/data=!4m2!3m1!1s{url_or_itemId}",
+                headers=headers,
+            )
+        else:
+            raise HTTPException(400, "invalid Input")
+
+        html = (await res.aread()).decode()
+
+        initialData = loads(
+            re.split(
+                r";\s*window\.APP_",
+                re.split(r"APP_INITIALIZATION_STATE\s*=\s*", html, 2)[-1],
+                2,
+            )[0]
+        )
+
+        output = loads(initialData[3][6][5:])
+        items = await self.extractSearch(
+            output,
+            True,
+            use_web_result=use_web_result,
+        )
+        if items == 404 or not items:
+            return HTTPException(404, "Not Found")
+        try:
+            return items[0]
+        except:
+            return HTTPException(404, "Not Found")
+
     async def extractFirstHtmlSearch(
         self,
         url: str,
@@ -383,6 +418,8 @@ class Places(BaseClass):
     ):
         res = await self.req.get(url, headers=headers)
         html = (await res.aread()).decode()
+
+        print("Size html first search place: {}".format(len(html)))
 
         kei = html.split("kEI='", 1)[-1].split("';", 1)[0]
         initialData = loads(
@@ -450,30 +487,30 @@ class Places(BaseClass):
             if isinstance(item, list) and item[0] == None and isinstance(item[1], list):
                 item = item[1]
             try:
-                res = await ExtractorPlace(
-                    item,
-                    use_web_result,
-                ).extract()
-                if res["search_path"].startswith("/m/") and res["rating_star"] == None:
+                if item[4] == None and isinstance(item[17], int):
+                    print("is region")
+                    res = await ExtractRegionResponse(item).extract()
+
+                else:
+                    res = await ExtractorPlace(item).extract()
                     try:
-                        res = await ExtractRegionResponse(item).extract()
-                        store["result"].append(res)
-                    except Exception as e:
-                        print_exception(e)
-                    return
-                pb = BaseClass.setModifedPb(
-                    templatePbSearchDetail,
-                    {
-                        3: quote_plus(f"1s{res['item_id']}"),
-                        5: quote_plus(f"3d{round(res['coordinate'][0], 7)}"),
-                        6: quote_plus(f"4d{round(res['coordinate'][1], 7)}"),
-                        7: quote_plus(f"16s{res['search_path']}").replace("/", "%2F"),
-                        8: quote_plus(f"19s{res['place_id']}"),
-                    },
-                )
-                res["url"] = (
-                    f"https://www.google.com/maps/place/{quote_plus(res['name'])}/data={pb}?authuser=0&hl=id&rclk=1"
-                )
+                        pb = BaseClass.setModifedPb(
+                            templatePbSearchDetail,
+                            {
+                                3: quote_plus(f"1s{res['item_id']}"),
+                                5: quote_plus(f"3d{round(res['coordinate'][0], 7)}"),
+                                6: quote_plus(f"4d{round(res['coordinate'][1], 7)}"),
+                                7: quote_plus(f"16s{res['search_path']}").replace(
+                                    "/", "%2F"
+                                ),
+                                8: quote_plus(f"19s{res['place_id']}"),
+                            },
+                        )
+                        res["url"] = (
+                            f"https://www.google.com/maps/place/{quote_plus(res['name'])}/data={pb}?authuser=0&hl=id&rclk=1"
+                        )
+                    except:
+                        pass
                 store["result"].append(res)
             except JMESPathTypeError:
                 try:
@@ -483,7 +520,7 @@ class Places(BaseClass):
 
                     print_exception(e)
         except Exception as e:
-
+            print(e)
             store["has_err"] = e
             pass
 
@@ -499,21 +536,27 @@ class Places(BaseClass):
                 res = await ExtractorPlace(item, use_web_result).extract()
             except JMESPathTypeError:
                 return [await ExtractRegionResponse(data[0][1][0][14]).extract()]
-            if res["search_path"].startswith("/m/") and res["rating_star"] == None:
+            if (
+                res.get("search_path", "").startswith("/m/")
+                and res["rating_star"] == None
+            ):
                 return [await ExtractRegionResponse(data[0][1][0][14]).extract()]
-            pb = BaseClass.setModifedPb(
-                templatePbSearchDetail,
-                {
-                    3: quote_plus(f"1s{res['item_id']}"),
-                    5: quote_plus(f"3d{round(res['coordinate'][0], 7)}"),
-                    6: quote_plus(f"4d{round(res['coordinate'][1], 7)}"),
-                    7: quote_plus(f"16s{res['search_path']}").replace("/", "%2F"),
-                    8: quote_plus(f"19s{res['place_id']}"),
-                },
-            )
-            res["url"] = (
-                f"https://www.google.com/maps/place/{quote_plus(res['name'])}/data={pb}?authuser=0&hl=id&rclk=1"
-            )
+            try:
+                pb = BaseClass.setModifedPb(
+                    templatePbSearchDetail,
+                    {
+                        3: quote_plus(f"1s{res['item_id']}"),
+                        5: quote_plus(f"3d{round(res['coordinate'][0], 7)}"),
+                        6: quote_plus(f"4d{round(res['coordinate'][1], 7)}"),
+                        7: quote_plus(f"16s{res['search_path']}").replace("/", "%2F"),
+                        8: quote_plus(f"19s{res['place_id']}"),
+                    },
+                )
+                res["url"] = (
+                    f"https://www.google.com/maps/place/{quote_plus(res['name'])}/data={pb}?authuser=0&hl=id&rclk=1"
+                )
+            except:
+                pass
             result.append(res)
         else:
             if isinstance(data[64], list):
@@ -521,22 +564,22 @@ class Places(BaseClass):
                 print("is 64")
             else:
                 if len(data[0][1]) == 1:
-                    return [await ExtractRegionResponse(data).extract()]
+                    place_list = [data[0][1][14]]
                 elif len(data[0][1]) > 1:
                     place_list = [i[14] for i in data[0][1][1:]]
-                    import json
-
                     print("is 0.1", len(place_list))
 
                 else:
+                    print("undefined error")
                     return []
             task = []
             store = {"result": result, "has_err": None}
-            for i, item in enumerate(place_list):
+            for item in place_list:
                 task.append(Places.extractEachPlaceList(item, store, use_web_result))
             from asyncio import gather
 
             await gather(*task)
+
             if len(result) == 0 and store["has_err"]:
                 from source.lib.extractor_exception import ExtractorError
 

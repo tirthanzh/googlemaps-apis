@@ -50,6 +50,7 @@ class ExtractorPlace:
             """,
             self.data,
         )
+        r["url_v2"] = "https://www.google.com/maps/preview/place/data=!4m2!3m1!1s{}".format(r['item_id'])
         return r
 
     def getScheduler(self):

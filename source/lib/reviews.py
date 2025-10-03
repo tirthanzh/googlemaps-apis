@@ -41,6 +41,7 @@ class Reviews(BaseClass):
     async def get_first_reviews(self, url: str):
         res = await self.req.get(url, headers=headers)
         html = (await res.aread()).decode()
+        print("Size html first review: {}".format(len(html)))
 
         kei = html.split("kEI='", 1)[-1].split("';", 1)[0]
         params = unquote_plus(url.split("data=")[1].split("&")[0])
@@ -82,11 +83,34 @@ class Reviews(BaseClass):
         )
         print(response.status_code)
         raw_data = loads(response.text[5:])
-        FilePack("temp/raw_review.json", "w").wjson(raw_data, 2)
+        print("Size html next review: {}".format(len(response.text)))
 
         result = self.extract_data(raw_data, splited_cursor[0], splited_cursor[1])
-        FilePack("temp/result_reviews.json", "w").wjson(result, 2)
         return result
+
+    @staticmethod
+    def extract_attacment(review):
+        result = []
+        try:
+            for attacment_raw in review[0][2][2]:
+                try:
+                    height, width = attacment_raw[1][6][2]
+                    result.append(
+                        {
+                            "url": f"{attacment_raw[1][6][0]}=w{width}",
+                            "heigth": height,
+                            "width": width,
+                            "coordinate": {
+                                "lat": attacment_raw[1][8][0][2],
+                                "lon": attacment_raw[1][8][0][1],
+                            },
+                        }
+                    )
+                except:
+                    pass
+            return result
+        except:
+            return []
 
     def extract_data(self, raw_data: any, itemId: str, kei: str):
         result = {
@@ -99,6 +123,7 @@ class Reviews(BaseClass):
                     "user_name": review[0][1][4][5][0],
                     "review": review[0][2][15][0][0],
                     "ratting_star": review[0][2][0][0],
+                    "attacments": Reviews.extract_attacment(review),
                 }
                 try:
                     time = review[0][2][2][0][1][21][6][8]

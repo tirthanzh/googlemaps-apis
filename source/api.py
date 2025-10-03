@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, status, Query
+from fastapi import FastAPI, Depends, HTTPException, status, Body, Query
 from uvicorn import run
 from dotenv import load_dotenv
 
@@ -18,6 +18,8 @@ from fastapi_cache import FastAPICache
 from fastapi_cache.backends.redis import RedisBackend
 from redis import asyncio as aioredis
 
+from bs4 import BeautifulSoup
+
 
 import os
 from . import GooglemapsAPIs
@@ -28,7 +30,7 @@ from source.route_warps import show_errors
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="3.0.6",
+    version="3.1.7",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
@@ -146,6 +148,20 @@ async def login_for_access_token(
 googlemapsapis = GooglemapsAPIs()
 
 googlemapsapis.init()
+
+
+async def extract_redirect(url: str, stop_predict=None):
+    if callable(stop_predict):
+        if stop_predict(url):
+            return url
+
+    response = await googlemapsapis.req.get(url, headers={})
+
+    redirect = response.headers.get("location")
+
+    if redirect:
+        return await extract_redirect(redirect)
+    return url
 
 
 @app.get(
@@ -291,15 +307,48 @@ async def route_detail_place(
         link = res.headers.get("location")
         if not link:
             return HTTPException(404, "link not found")
-        k = unquote_plus(link.split("/maps/place/")[1].split("/data=")[0])
+        if m := re.finditer(
+            r"http(s)?:\/\/maps\.google\.com\?q\=[^\&]+\&ftid=([^\&]+)", link
+        ).__next__():
+            id = list(m.groups())[-1]
+            return await googlemapsapis.extractByItemId(id)
+
+        else:
+            k = unquote_plus(link.split("/maps/place/")[1].split("/data=")[0])
         # link = link.replace("/place/", "/search/")
-        requiredInput = await googlemapsapis.extractFirstHtmlSearch(
-            link, k, use_web_result=use_web_result
-        )
-        return requiredInput["items"][0]
+        try:
+            requiredInput = await googlemapsapis.extractFirstHtmlSearch(
+                link, k, use_web_result=use_web_result
+            )
+
+            return requiredInput["items"][0]
+        except:
+            print("error try with next method")
+            id = re.finditer(r"!1s(0x[^\:]+:0x[^\!]+)", link).__next__().group(1)
+            print(id, link)
+            result = await googlemapsapis.extractByItemId(
+                id, use_web_result=use_web_result
+            )
+            print(result)
+            return result
+    elif url.startswith("https://share.google/"):
+        url = await extract_redirect(url)
+        keyword = unquote_plus(re.finditer(r"\&q\=([^&]+)", url).__next__().group(1))
+        return (await googlemapsapis.search(keyword))["items"][0]
 
     else:
         return (await googlemapsapis.search(url))["items"][0]
+
+
+@app.get("/detail_place_v2", tags=["Place"], name="Get details of place")
+@cache(expire=86400)
+@show_errors
+async def route_detail_place_v2(
+    urlv2_or_itemId: str,
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    use_web_result: bool = False,
+):
+    return await googlemapsapis.extractByItemId(urlv2_or_itemId, use_web_result)
 
 
 @app.get("/search_places_by_loc", tags=["Place"], name="Search places by location")
@@ -342,5 +391,4 @@ if __name__ == "__main__":
         port=int(os.getenv("PORT")),
         # workers=1,
         workers=5,
-        reload=False,
     )

@@ -1,14 +1,17 @@
-from .lib.places import Places
+from httpx import AsyncClient
+from typing import Callable
+
+session = AsyncClient()
 
 
 async def main():
-    places = Places()
-    places.init()
+    import re
+    from urllib.parse import unquote_plus
 
-    await places.searchByLocation(-6.2393193, 106.7323929, "restaurant")
-    await places.close()
+    print(keyword)
 
 
-from asyncio import run
+if __name__ == "__main__":
+    from asyncio import run
 
-run(main())
+    run(main())
