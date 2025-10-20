@@ -143,10 +143,8 @@ class Places(BaseClass):
             )
             if len(address_res["items"]) > 0:
                 address = address_res["items"][0]["address"]
-        except:
-            raw_address = None
-            address = None
-
+        except Exception as e:
+            pass
         if address_only:
             return {"coordinates": [zyx[1], zyx[2]], "address": address or raw_address}
         raw = loads(

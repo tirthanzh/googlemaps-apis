@@ -367,7 +367,7 @@ async def route_search_place_by_loc(
 
 
 @app.get("/address_by_loc", tags=["Location"], name="Get address by location")
-@cache(expire=86400)
+@cache(expire=1)
 @show_errors
 async def route_address_by_loc(
     current_user: Annotated[User, Depends(get_current_active_user)],
@@ -389,6 +389,6 @@ if __name__ == "__main__":
         "source.api:app",
         host="0.0.0.0",
         port=int(os.getenv("PORT")),
-        # workers=1,
-        workers=5,
+        workers=1,
+        # workers=5,
     )

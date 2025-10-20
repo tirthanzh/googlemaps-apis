@@ -5,10 +5,12 @@ session = AsyncClient()
 
 
 async def main():
-    import re
-    from urllib.parse import unquote_plus
+    from . import GooglemapsAPIs
 
-    print(keyword)
+    googlemapsapis = GooglemapsAPIs()
+    googlemapsapis.init()
+    print(await googlemapsapis.searchByLocation(-6.205577950635714, 106.88486660474172, "", True))
+    
 
 
 if __name__ == "__main__":
