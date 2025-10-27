@@ -30,7 +30,7 @@ from source.route_warps import show_errors
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="3.1.7",
+    version="3.1.9",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
@@ -285,6 +285,28 @@ async def route_review_place(
         return await googlemapsapis.get_first_reviews(url)
     return HTTPException(400, "one of “url” or “next_cursor” must have a value of")
 
+NOMAL_LINK_EXP = re.compile(r"http(s)?\:\/\/www\.google\.com\/maps\/place\/[^\/]+\/@[\-\d\.]+\,")
+UNNOMAL_LINK_EXP = re.compile(r"http(s)?\:\/\/www\.google\.com\/maps\/place\/[^\/]+\/data=\!")
+UNNOMAL_LINK_EXP2 = re.compile(r"http(s)?\:\/\/www\.google\.com\/maps\?q=")
+SHARE_GMAPS_EXP = re.compile(r"http(s)?\:\/\/maps\.app\.goo\.gl/")
+SHARE_GOOGLE_EXP = re.compile(r"http(s)?\:\/\/share\.google\/")
+EXTRACT_KEYWORD_EXP = re.compile(r"\&q\=([^&]+)")
+
+async def handle_detail_place(url: str):
+    url = url.strip()
+    if NOMAL_LINK_EXP.match(url) or UNNOMAL_LINK_EXP.match(url) or UNNOMAL_LINK_EXP2.match(url):
+        return await googlemapsapis.extractFirstHtmlSearch(url)
+    if SHARE_GMAPS_EXP.match(url):
+        url = await extract_redirect(url)
+        return await handle_detail_place(url)
+    if SHARE_GOOGLE_EXP.match(url):
+        url = await extract_redirect(url)
+        keyword = unquote_plus(EXTRACT_KEYWORD_EXP.finditer(url).__next__().group(1))
+        return await googlemapsapis.search(keyword)
+    print(url)
+    raise Exception("unimplemented")
+        
+
 
 @app.get("/detail_place", tags=["Place"], name="Get details of place")
 @cache(expire=86400)
@@ -294,51 +316,10 @@ async def route_detail_place(
     current_user: Annotated[User, Depends(get_current_active_user)],
     use_web_result: bool = False,
 ):
-    if m := re.search(r"^http(s)?://.*/maps/place/([^/]+).+/data=!.+", url):
-        k = unquote_plus(m.group(2))
-        link = url.replace("/place/", "/search/")
-        requiredInput = await googlemapsapis.extractFirstHtmlSearch(
-            link, k, use_web_result=use_web_result
-        )
-
-        return requiredInput["items"][0]
-    elif url.startswith("https://maps.app.goo.gl/"):
-        res = await googlemapsapis.req.get(url)
-        link = res.headers.get("location")
-        if not link:
-            return HTTPException(404, "link not found")
-        if m := re.finditer(
-            r"http(s)?:\/\/maps\.google\.com\?q\=[^\&]+\&ftid=([^\&]+)", link
-        ).__next__():
-            id = list(m.groups())[-1]
-            return await googlemapsapis.extractByItemId(id)
-
-        else:
-            k = unquote_plus(link.split("/maps/place/")[1].split("/data=")[0])
-        # link = link.replace("/place/", "/search/")
-        try:
-            requiredInput = await googlemapsapis.extractFirstHtmlSearch(
-                link, k, use_web_result=use_web_result
-            )
-
-            return requiredInput["items"][0]
-        except:
-            print("error try with next method")
-            id = re.finditer(r"!1s(0x[^\:]+:0x[^\!]+)", link).__next__().group(1)
-            print(id, link)
-            result = await googlemapsapis.extractByItemId(
-                id, use_web_result=use_web_result
-            )
-            print(result)
-            return result
-    elif url.startswith("https://share.google/"):
-        url = await extract_redirect(url)
-        keyword = unquote_plus(re.finditer(r"\&q\=([^&]+)", url).__next__().group(1))
-        return (await googlemapsapis.search(keyword))["items"][0]
-
-    else:
-        return (await googlemapsapis.search(url))["items"][0]
-
+    result = await handle_detail_place(url)
+    if len(result["items"]) == 0:
+        raise HTTPException(404, "Place Not Found")
+    return result["items"][0]
 
 @app.get("/detail_place_v2", tags=["Place"], name="Get details of place")
 @cache(expire=86400)
@@ -389,6 +370,6 @@ if __name__ == "__main__":
         "source.api:app",
         host="0.0.0.0",
         port=int(os.getenv("PORT")),
-        workers=1,
-        # workers=5,
+        # workers=1,
+        workers=5,
     )
