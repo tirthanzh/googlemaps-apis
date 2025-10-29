@@ -533,12 +533,12 @@ class Places(BaseClass):
             try:
                 res = await ExtractorPlace(item, use_web_result).extract()
             except JMESPathTypeError:
-                return [await ExtractRegionResponse(data[0][1][0][14]).extract()]
+                return [await ExtractRegionResponse(item).extract()]
             if (
-                res.get("search_path", "").startswith("/m/")
+                (res.get("search_path", "") or "").startswith("/m/") or res.get("search_path", None) == None
                 and res["rating_star"] == None
             ):
-                return [await ExtractRegionResponse(data[0][1][0][14]).extract()]
+                return [await ExtractRegionResponse(item).extract()]
             try:
                 pb = BaseClass.setModifedPb(
                     templatePbSearchDetail,

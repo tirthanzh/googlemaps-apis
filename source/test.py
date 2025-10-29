@@ -49,14 +49,17 @@ async def main():
             
 
     
-    fd = open("temp/testing", "a")
+    fd = open("temp/testing", "w")
 
     for url in [
         # "https://maps.app.goo.gl/4itcXzNB3s215dEY8?g_st=ipc",
-        "https://maps.app.goo.gl/yq3eRSVXSV2e2bNc9?g_st=ipc",
-        "https://maps.app.goo.gl/K284d6mDi3fWPzVZA?g_st=ipc",
-        "https://maps.app.goo.gl/mGLfbjLpaYdNDYqX6?g_st=ipc",
-        "https://maps.app.goo.gl/nGJZgGgXtGWbovjPA?g_st=ipc",
+        # "https://maps.app.goo.gl/wcNCR1PAryLWi3Hu9?g_st=ipc",
+        # "https://maps.app.goo.gl/h3fjtR2WhoH22Sqr6",
+        # "https://maps.app.goo.gl/47e3TJoWjJThu5mp7"
+        # "https://maps.app.goo.gl/yq3eRSVXSV2e2bNc9?g_st=ipc",
+        # "https://maps.app.goo.gl/K284d6mDi3fWPzVZA?g_st=ipc",
+        # "https://maps.app.goo.gl/mGLfbjLpaYdNDYqX6?g_st=ipc",
+        # "https://maps.app.goo.gl/nGJZgGgXtGWbovjPA?g_st=ipc",
         # "https://www.google.com/maps/place/Pejaten+village/@-6.2841857,106.7835985,13.35z/data=!4m6!3m5!1s0x2e69f387cd6bc589:0x2d11e0f500710979!8m2!3d-6.2801726!4d106.8290117!16s%2Fg%2F1237d8l8?entry=ttu&g_ep=EgoyMDI1MTAyMC4wIKXMDSoASAFQAw%3D%3D",
         # "https://maps.app.goo.gl/epEgQB4DZqKEz9h67",
         # "https://share.google/meIFMxf2OC289hRE3",
@@ -75,6 +78,8 @@ async def main():
         
         fd.write(f"\n\n[{url}]\n {json.dumps(await handle_detail_place(url), indent=2)}")
 
+
+    print(await googlemapsapis.search("lampung"))
 
 if __name__ == "__main__":
     from asyncio import run

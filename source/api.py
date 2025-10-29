@@ -30,7 +30,7 @@ from source.route_warps import show_errors
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="3.1.9",
+    version="3.2.3",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
@@ -309,7 +309,7 @@ async def handle_detail_place(url: str):
 
 
 @app.get("/detail_place", tags=["Place"], name="Get details of place")
-@cache(expire=86400)
+# @cache(expire=86400)
 @show_errors
 async def route_detail_place(
     url: str,
