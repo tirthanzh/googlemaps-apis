@@ -1,10 +1,10 @@
 from source.lib.review_photos import ReviewPhotos
 from source.lib.places import Places
 from source.lib.reviews import Reviews
-from json import dumps
+from source.lib.suggestion import Suggestion
 
 
-class GooglemapsAPIs(ReviewPhotos, Places, Reviews):
+class GooglemapsAPIs(ReviewPhotos, Places, Reviews, Suggestion):
     def __init__(self) -> None:
         super().__init__()
 

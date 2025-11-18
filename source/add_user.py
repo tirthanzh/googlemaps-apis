@@ -1,17 +1,19 @@
 from source.lib.user_database import UserDatabase
 from passlib.context import CryptContext
-
+from json import load
 db = UserDatabase()
 
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-print(
+
+for user in load(open("users.json", "r")):
+        
     db.add_user(
-        "chelsa",
+        user["username"],
         {
-            "username": "chelsa",
-            "hashed_password": pwd_context.hash("che1s4r4ch3l"),
+            "username": user["username"],
+            "hashed_password": pwd_context.hash(user["hashed_password"]),
             "disabled": False,
         },
     )
-)
+    print("added", user)

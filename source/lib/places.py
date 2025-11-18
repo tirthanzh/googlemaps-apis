@@ -44,7 +44,7 @@ templatePbSearchByLoc = "!4m12!1m3!1d4962.768160591251!2d106.75812317499056!3d-6
 
 from redis import StrictRedis
 
-redis = StrictRedis.from_url("redis://192.168.20.175:6379", db=3)
+redis = StrictRedis(host="192.168.107.50", port=6379, password="ZUycE4QoziUXQRl")
 
 
 class Places(BaseClass):
@@ -61,7 +61,6 @@ class Places(BaseClass):
         name_cache = f"fastapi-cache:places:{hashlib.md5(
             f'{keyword}-{place_specific}-{next_cursor}-{use_web_result}'.encode()
         ).hexdigest()}"
-
         cached_result = redis.get(name_cache)
         if cached_result:
             print("Cache hit")
@@ -96,7 +95,8 @@ class Places(BaseClass):
                 keyword,
                 use_web_result=use_web_result,
             )
-        redis.set(name_cache, json.dumps(requiredInput), ex=86400)
+        if "error" not in requiredInput:
+            redis.set(name_cache, json.dumps(requiredInput), ex=86400)
         return requiredInput
 
     async def searchByLocation(
@@ -207,7 +207,10 @@ class Places(BaseClass):
             try:
                 output = loads(initialData[3][6][5:])
             except:
-                output = loads(initialData[3][2][5:])
+                try:
+                    output = loads(initialData[3][2][5:])
+                except:
+                    return { "error": "not found" }
 
         pb_direction = self.setModifedPb(
             templatePbDirection,
@@ -393,13 +396,22 @@ class Places(BaseClass):
                 2,
             )[0]
         )
-
-        output = loads(initialData[3][6][5:])
-        items = await self.extractSearch(
-            output,
-            True,
-            use_web_result=use_web_result,
-        )
+        try:
+            output = loads(initialData[3][2][5:])
+            items = await self.extractSearch(
+                output,
+                use_web_result=use_web_result,
+            )
+        except:
+            try:
+                output = loads(initialData[3][6][5:])
+            except:
+                output = loads(initialData[3][2][5:])
+            items = await self.extractSearch(
+                output,
+                True,
+                use_web_result=use_web_result,
+            )
         if items == 404 or not items:
             return HTTPException(404, "Not Found")
         try:
@@ -427,24 +439,28 @@ class Places(BaseClass):
                 2,
             )[0]
         )
+
         try:
-            output = loads(initialData[3][2][5:])
-            items = await self.extractSearch(
-                output,
-                use_web_result=use_web_result,
-            )
-        except:
             try:
-                output = loads(initialData[3][6][5:])
-            except:
                 output = loads(initialData[3][2][5:])
-            items = await self.extractSearch(
-                output,
-                True,
-                use_web_result=use_web_result,
-            )
-            if items == 404:
-                return {"error": "not found"}
+                items = await self.extractSearch(
+                    output,
+                    use_web_result=use_web_result,
+                )
+            except:
+                try:
+                    output = loads(initialData[3][6][5:])
+                except:
+                    output = loads(initialData[3][2][5:])
+                items = await self.extractSearch(
+                    output,
+                    True,
+                    use_web_result=use_web_result,
+                )
+                if items == 404:
+                    return {"error": "not found"}
+        except:
+            return {"error": "not found"}
         next_cursor = None
         if len(items) >= 20:
             try:
@@ -536,7 +552,7 @@ class Places(BaseClass):
                 return [await ExtractRegionResponse(item).extract()]
             if (
                 (res.get("search_path", "") or "").startswith("/m/") or res.get("search_path", None) == None
-                and res["rating_star"] == None
+                and res.get("rating_star") == None
             ):
                 return [await ExtractRegionResponse(item).extract()]
             try:

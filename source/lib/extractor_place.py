@@ -2,6 +2,7 @@ from httpx import AsyncClient, Timeout
 import jmespath
 import json
 from bs4 import BeautifulSoup
+from .extractor_exception import NotFoundError
 
 proxy = "http://81fb307f0467ebbbdc78:9db6327785d5c441@gw.dataimpulse.com:823"
 extractor_req = AsyncClient(
@@ -50,7 +51,10 @@ class ExtractorPlace:
             """,
             self.data,
         )
-        r["url_v2"] = "https://www.google.com/maps/preview/place/data=!4m2!3m1!1s{}".format(r['item_id'])
+        try:
+            r["url_v2"] = "https://www.google.com/maps/preview/place/data=!4m2!3m1!1s{}".format(r['item_id'])
+        except:
+            raise NotFoundError()
         return r
 
     def getScheduler(self):
@@ -72,7 +76,7 @@ class ExtractorPlace:
             pass
         return {
             "scheduler": result,
-            "status": "closed" if isinstance(self.data[88][0], str) else "open",
+            "status": "closed" if isinstance(jmespath.search("@[88][0]", self.data), str) else "open",
         }
 
     def getDetail(self):

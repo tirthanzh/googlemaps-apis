@@ -62,6 +62,7 @@ def show_errors(func):
                 ),
                 message_thread_id=TOPIC_ID,
             )
+            print(message)
             raise HTTPException(
                 500,
                 {
@@ -121,6 +122,7 @@ def show_errors(func):
             if mm:
                 err_type = "Extractor"
             print(err_type)
+            print(message)
             # await get_bot().send_document(
             #     document=message.encode("utf-8"),
             #     chat_id=CHAT_ID,

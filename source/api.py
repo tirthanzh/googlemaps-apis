@@ -23,6 +23,7 @@ from bs4 import BeautifulSoup
 
 import os
 from . import GooglemapsAPIs
+from source.lib.places import redis as redis_place
 from source.lib.user_database import UserDatabase
 from source.lib.direct import DirectController
 from source.route_warps import show_errors
@@ -30,16 +31,16 @@ from source.route_warps import show_errors
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="3.2.3",
+    version="3.4.1",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
-redis_url = "redis://192.168.20.175:6379/3"
+redis_url = "redis://192.168.107.50:6379/3"
 
 
 @app.on_event("startup")
 async def startup():
-    redis = aioredis.from_url(redis_url)
+    redis = aioredis.Redis(host="192.168.107.50", port=6379, password="ZUycE4QoziUXQRl")
     FastAPICache.init(RedisBackend(redis), prefix="fastapi-cache")
 
 
@@ -219,9 +220,37 @@ async def route_search_place(
     use_web_result: bool = False,
     next_cursor: Dict[str, Any] = None,
 ):
-    return await googlemapsapis.search(
+    result = await googlemapsapis.search(
         keyword, place_specific, next_cursor, use_web_result=use_web_result
     )
+    if "error" in result:
+        from fastapi.responses import JSONResponse
+        suggestion = GooglemapsAPIs.extract_suggestion(await googlemapsapis.fetch_suggestion(keyword, round(-6.2717952, 7), round(106.6910036, 7)))
+        next_result = []
+        for sug in suggestion:
+            if sug.get("item_id"):
+                try:
+                    res = await googlemapsapis.extractByItemId(sug.get("item_id"), use_web_result)
+                    next_result.append(res)
+                except:
+                    print("failed for suggestion next handle: ", sug)
+
+        if len(next_result) > 0:
+            import hashlib
+            import json
+            name_cache = f"fastapi-cache:places:{hashlib.md5(
+                f'{keyword}-{place_specific}-{next_cursor}-{use_web_result}'.encode()
+            ).hexdigest()}"
+            next_result = {
+                "items": next_result,
+                "size": len(next_result),
+                "next_cursor": None,
+            }
+            redis_place.set(name_cache, json.dumps(next_result), ex=86400)
+            return next_result
+        return JSONResponse({ "error": "Not found" }, 404)
+    return result
+    
 
 
 directcontroller = DirectController()
@@ -309,7 +338,7 @@ async def handle_detail_place(url: str):
 
 
 @app.get("/detail_place", tags=["Place"], name="Get details of place")
-# @cache(expire=86400)
+@cache(expire=86400)
 @show_errors
 async def route_detail_place(
     url: str,
@@ -348,7 +377,7 @@ async def route_search_place_by_loc(
 
 
 @app.get("/address_by_loc", tags=["Location"], name="Get address by location")
-@cache(expire=1)
+@cache(expire=86400 / 2)
 @show_errors
 async def route_address_by_loc(
     current_user: Annotated[User, Depends(get_current_active_user)],
@@ -357,6 +386,12 @@ async def route_address_by_loc(
 ):
     return await googlemapsapis.searchByLocation(lat, lng, "", True)
 
+
+@app.get("/suggestion", tags=["Suggestion"], name="Get suggestion list by keyword")
+@cache(expire=86400 / 2)
+@show_errors
+async def suggestion(current_user: Annotated[User, Depends(get_current_active_user)], keyword: str, lat: float = -6.2717952, lng: float = 106.6910036):
+    return GooglemapsAPIs.extract_suggestion(await googlemapsapis.fetch_suggestion(keyword, round(lat, 7), round(lng, 7)))
 
 @app.get("/health", tags=["monitoring"])
 @show_errors

@@ -4,7 +4,7 @@ import json
 
 class UserDatabase:
     def __init__(self):
-        self.db = StrictRedis(host="192.168.20.175", port=6379, db=3)
+        self.db = StrictRedis(host="192.168.107.50", port=6379, db=3, password="ZUycE4QoziUXQRl")
 
     def keymake(self, key: str):
         return f"googlemaps-public-users_{key}"
