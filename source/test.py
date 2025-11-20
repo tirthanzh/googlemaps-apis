@@ -1,23 +1,18 @@
-from httpx import AsyncClient
-import re
-import json
-from urllib.parse import unquote_plus
+from dotenv import load_dotenv
+load_dotenv()
 
-session = AsyncClient()
+from source.route_warps import show_errors
+from httpx import ProxyError
+
+@show_errors
+async def test():
+    print("called")
+    raise ProxyError("ini cuman test")
 
 
 async def main():
-    from .lib.suggestion import Suggestion
+    await test()
 
-    suggestion = Suggestion()
-
-    suggestion.init()
-
-    res = await suggestion.fetch_suggestion("kopi", -6.2717952, 106.6910036, "")
-
-    json.dump(res, open("temp/debug_suggestion.json", "w"))
-
-    print(Suggestion.extract_suggestion(res))
 
 if __name__ == "__main__":
     from asyncio import run

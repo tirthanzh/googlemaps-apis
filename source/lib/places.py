@@ -61,12 +61,13 @@ class Places(BaseClass):
         name_cache = f"fastapi-cache:places:{hashlib.md5(
             f'{keyword}-{place_specific}-{next_cursor}-{use_web_result}'.encode()
         ).hexdigest()}"
-        cached_result = redis.get(name_cache)
-        if cached_result:
-            print("Cache hit")
-            result_final = json.loads(cached_result)
-            return result_final
-
+        try:
+            cached_result = redis.get(name_cache)
+            if cached_result:
+                print("Cache hit")
+                result_final = json.loads(cached_result)
+                return result_final
+        except: pass
         print("Cache miss, fetching data...")
 
         keyword = keyword.strip()
@@ -96,7 +97,9 @@ class Places(BaseClass):
                 use_web_result=use_web_result,
             )
         if "error" not in requiredInput:
-            redis.set(name_cache, json.dumps(requiredInput), ex=86400)
+            try:
+                redis.set(name_cache, json.dumps(requiredInput), ex=86400)
+            except: pass
         return requiredInput
 
     async def searchByLocation(

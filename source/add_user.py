@@ -6,7 +6,7 @@ db = UserDatabase()
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-for user in load(open("users.json", "r")):
+for user in load(open("temp/data/users.json", "r")):
         
     db.add_user(
         user["username"],

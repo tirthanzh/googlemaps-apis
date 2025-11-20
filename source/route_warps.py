@@ -3,6 +3,7 @@ from traceback import format_exception
 from fastapi import HTTPException
 from os import environ
 from telegram import Bot
+from telegram.request import HTTPXRequest
 from uuid import uuid4
 from httpx import ProxyError, TimeoutException, RequestError
 import re
@@ -21,7 +22,10 @@ bot: Bot = None
 def get_bot():
     global bot
     if not bot:
-        bot = Bot(TOKEN)
+        req = HTTPXRequest(write_timeout=8, read_timeout=8, pool_timeout=3, connect_timeout=8, proxy=None, httpx_kwargs={
+            'trust_env': False
+        })
+        bot = Bot(TOKEN, request=req)
     return bot
 
 

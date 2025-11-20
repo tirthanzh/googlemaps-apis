@@ -31,11 +31,9 @@ from source.route_warps import show_errors
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="3.4.1",
+    version="3.4.2",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
-
-redis_url = "redis://192.168.107.50:6379/3"
 
 
 @app.on_event("startup")
@@ -246,7 +244,9 @@ async def route_search_place(
                 "size": len(next_result),
                 "next_cursor": None,
             }
-            redis_place.set(name_cache, json.dumps(next_result), ex=86400)
+            try:
+                redis_place.set(name_cache, json.dumps(next_result), ex=86400)
+            except: pass
             return next_result
         return JSONResponse({ "error": "Not found" }, 404)
     return result
@@ -405,6 +405,6 @@ if __name__ == "__main__":
         "source.api:app",
         host="0.0.0.0",
         port=int(os.getenv("PORT")),
-        # workers=1,
-        workers=5,
+        workers=1,
+        # workers=5,
     )
