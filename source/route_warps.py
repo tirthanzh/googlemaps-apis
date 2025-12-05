@@ -38,15 +38,17 @@ def show_errors(func):
             raise e
         except TimeoutException as e:
             message = "\n".join(format_exception(e))
-            await get_bot().send_document(
-                document=message.encode("utf-8"),
-                chat_id=CHAT_ID,
-                filename=f"error_{uuid4()}.txt",
-                caption="⚠️ - Timeout Error\nmessage: {}, inputs ```{}```".format(
-                    e.__str__(), format(kwargs)
-                ),
-                message_thread_id=TOPIC_ID,
-            )
+            try:
+                await get_bot().send_document(
+                    document=message.encode("utf-8"),
+                    chat_id=CHAT_ID,
+                    filename=f"error_{uuid4()}.txt",
+                    caption="⚠️ - Timeout Error\nmessage: {}, inputs ```{}```".format(
+                        e.__str__(), format(kwargs)
+                    ),
+                    message_thread_id=TOPIC_ID,
+                )
+            except: pass
             raise HTTPException(
                 500,
                 {
@@ -57,15 +59,17 @@ def show_errors(func):
             )
         except ProxyError as e:
             message = "\n".join(format_exception(e))
-            await get_bot().send_document(
-                document=message.encode("utf-8"),
-                chat_id=CHAT_ID,
-                filename=f"error_{uuid4()}.txt",
-                caption="🛑 - Proxy Error\nmessage: {}, inputs ```{}```".format(
-                    e.__str__(), format(kwargs)
-                ),
-                message_thread_id=TOPIC_ID,
-            )
+            try:
+                await get_bot().send_document(
+                    document=message.encode("utf-8"),
+                    chat_id=CHAT_ID,
+                    filename=f"error_{uuid4()}.txt",
+                    caption="🛑 - Proxy Error\nmessage: {}, inputs ```{}```".format(
+                        e.__str__(), format(kwargs)
+                    ),
+                    message_thread_id=TOPIC_ID,
+                )
+            except: pass
             print(message)
             raise HTTPException(
                 500,
@@ -77,15 +81,17 @@ def show_errors(func):
             )
         except RequestError as e:
             message = "\n".join(format_exception(e))
-            await get_bot().send_document(
-                document=message.encode("utf-8"),
-                chat_id=CHAT_ID,
-                filename=f"error_{uuid4()}.txt",
-                caption="🛑 - Request Error\nmessage: {}, inputs ```{}```".format(
-                    e.__str__(), format(kwargs)
-                ),
-                message_thread_id=TOPIC_ID,
-            )
+            try:
+                await get_bot().send_document(
+                    document=message.encode("utf-8"),
+                    chat_id=CHAT_ID,
+                    filename=f"error_{uuid4()}.txt",
+                    caption="🛑 - Request Error\nmessage: {}, inputs ```{}```".format(
+                        e.__str__(), format(kwargs)
+                    ),
+                    message_thread_id=TOPIC_ID,
+                )
+            except: pass
             raise HTTPException(
                 500,
                 {
@@ -96,15 +102,17 @@ def show_errors(func):
             )
         except ExtractorError as e:
             message = "\n".join(format_exception(e))
-            await get_bot().send_document(
-                document=message.encode("utf-8"),
-                chat_id=CHAT_ID,
-                filename=f"error_{uuid4()}.txt",
-                caption="🛑 - Extractor Error\nmessage: {}, inputs ```{}```".format(
-                    e.__str__(), format(kwargs)
-                ),
-                message_thread_id=TOPIC_ID,
-            )
+            try:
+                await get_bot().send_document(
+                    document=message.encode("utf-8"),
+                    chat_id=CHAT_ID,
+                    filename=f"error_{uuid4()}.txt",
+                    caption="🛑 - Extractor Error\nmessage: {}, inputs ```{}```".format(
+                        e.__str__(), format(kwargs)
+                    ),
+                    message_thread_id=TOPIC_ID,
+                )
+            except: pass
             raise HTTPException(
                 500,
                 {
@@ -127,15 +135,17 @@ def show_errors(func):
                 err_type = "Extractor"
             print(err_type)
             print(message)
-            # await get_bot().send_document(
-            #     document=message.encode("utf-8"),
-            #     chat_id=CHAT_ID,
-            #     filename=f"error_{uuid4()}.txt",
-            #     caption="🛑 - {} Error\nmessage: {}, inputs {}".format(
-            #         err_type, e.__str__(), format(kwargs)
-            #     ),
-            #     message_thread_id=TOPIC_ID,
-            # )
+            # try:
+                # await get_bot().send_document(
+                #     document=message.encode("utf-8"),
+                #     chat_id=CHAT_ID,
+                #     filename=f"error_{uuid4()}.txt",
+                #     caption="🛑 - {} Error\nmessage: {}, inputs {}".format(
+                #         err_type, e.__str__(), format(kwargs)
+                #     ),
+                #     message_thread_id=TOPIC_ID,
+                # )
+            # except: pass
             raise HTTPException(
                 500,
                 {
