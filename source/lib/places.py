@@ -302,9 +302,7 @@ class Places(BaseClass):
     async def searchInSpecificPlace(
         self, placeKeyword: str, keyword: str, use_web_result=False
     ):
-        detailRequired = (await self.search(placeKeyword, use_web_result=False))[
-            "items"
-        ]
+        detailRequired = (await self.search(placeKeyword, use_web_result=False)).get("items", [])
         if len(detailRequired) == 0:
             return {"error": "place not found"}
         detailRequired = detailRequired[0]

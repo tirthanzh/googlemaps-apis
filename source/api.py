@@ -31,7 +31,7 @@ from source.route_warps import show_errors
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="3.4.2",
+    version="3.4.4",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
@@ -405,6 +405,6 @@ if __name__ == "__main__":
         "source.api:app",
         host="0.0.0.0",
         port=int(os.getenv("PORT")),
-        workers=1,
-        # workers=5,
+        # workers=1,
+        workers=5,
     )

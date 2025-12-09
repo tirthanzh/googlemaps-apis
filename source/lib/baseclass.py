@@ -20,7 +20,7 @@ class BaseClass:
             "x-goog-ext-353267353-jspb": "[null,null,null,147535]",
             "x-maps-diversion-context-bin": "CAE=",
         },
-        "timeout": Timeout(10.0, connect=30.0, read=60.0, write=60.0),
+        "timeout": Timeout(60.0, connect=30.0, read=60.0, write=60.0),
     }
 
     def init(self):
