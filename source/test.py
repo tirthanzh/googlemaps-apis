@@ -11,6 +11,8 @@ async def main():
     googlemaps = GooglemapsAPIs()
     googlemaps.init()
 
+    print(await googlemaps.getAddressByCoordinate(-6.2717952,106.6864119))
+
     
 
 if __name__ == "__main__":

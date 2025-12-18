@@ -5,6 +5,7 @@ from time import time
 from .extractor_place import ExtractorPlace
 from .extract_region_response import ExtractRegionResponse
 from jmespath.exceptions import JMESPathTypeError
+from jmespath import compile
 from traceback import print_exception
 
 headers = {
@@ -543,6 +544,45 @@ class Places(BaseClass):
             print(e)
             store["has_err"] = e
             pass
+
+    
+    ADDR_IS_PLACE = compile("@[2][88][1]")
+
+    async def getAddressByCoordinate(self, lat: float, lng: float):
+        url = f"https://www.google.com/maps/preview/reveal?authuser=0&hl=id&gl=id&pb=!2m12!1m3!1d0.1!2d{lng}!3d{lat}!2m3!1f0!2f0!3f0!3m2!1i800!2i600!4f13.1!3m2!2d{lng}!3d{lat}"
+        response = await self.req.get(
+            url,
+            headers={
+                'sec-ch-ua-full-version-list': '"Google Chrome";v="143.0.7499.111", "Chromium";v="143.0.7499.111", "Not A(Brand";v="24.0.0.0"',
+                'sec-ch-ua-platform': '"Windows"',
+                'sec-ch-ua': '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
+                'sec-ch-ua-bitness': '"64"',
+                'sec-ch-ua-model': '""',
+                'sec-ch-ua-mobile': '?0',
+                'x-maps-diversion-context-bin': 'CAE=',
+                'sec-ch-ua-wow64': '?0',
+                'sec-ch-ua-form-factors': '"Desktop"',
+                'sec-ch-ua-arch': '"x86"',
+                'sec-ch-ua-full-version': '"143.0.7499.111"',
+                'downlink': '10',
+                'Referer': 'https://www.google.com/',
+                'sec-ch-prefers-color-scheme': 'dark',
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+                'DNT': '1',
+                'rtt': '50',
+                'sec-ch-ua-platform-version': '"19.0.0"'
+            }
+        )
+
+        data = loads((await response.aread())[5:])
+
+
+
+        if self.ADDR_IS_PLACE.search(data):
+            return {"coordinates": [data[1][2][2], data[1][2][3]], "address": data[0][1]}
+        return {"coordinates": [data[1][2][2], data[1][2][3]], "address": data[1][0]}
+
+
 
     @staticmethod
     async def extractSearch(data: list, isSingleResult=False, use_web_result=False):
