@@ -18,7 +18,6 @@ from fastapi_cache import FastAPICache
 from fastapi_cache.backends.redis import RedisBackend
 from redis import asyncio as aioredis
 
-from bs4 import BeautifulSoup
 
 
 import os
@@ -27,18 +26,23 @@ from source.lib.places import redis as redis_place
 from source.lib.user_database import UserDatabase
 from source.lib.direct import DirectController
 from source.route_warps import show_errors
+from source.lib.hotels import Hotels
+
+hotels = Hotels()
+
+hotels.init()
 
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="3.4.8",
+    version="3.5.3-prelease",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
 
 @app.on_event("startup")
 async def startup():
-    redis = aioredis.Redis(host="192.168.107.50", port=6379, password="ZUycE4QoziUXQRl")
+    redis = aioredis.Redis(host=os.getenv("REDIS_HOST"), port=int(os.getenv("REDIS_PORT")), password=os.getenv("REDIS_PASS") if os.getenv("REDIS_PASS") else None)
     FastAPICache.init(RedisBackend(redis), prefix="fastapi-cache")
 
 
@@ -313,6 +317,17 @@ async def route_review_place(
     if url:
         return await googlemapsapis.get_first_reviews(url)
     return HTTPException(400, "one of “url” or “next_cursor” must have a value of")
+
+
+@app.get("/hotels/search", tags=["Hotel"])
+@show_errors
+async def search_hotel_route(
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    near_in: str,
+    hotel_class_start: int,
+    hotel_class_end: int,
+):
+    return await hotels.search(near_in, (hotel_class_start, hotel_class_end))
 
 NOMAL_LINK_EXP = re.compile(r"http(s)?\:\/\/www\.google\.com\/maps\/place\/[^\/]+\/@[\-\d\.]+\,")
 UNNOMAL_LINK_EXP = re.compile(r"http(s)?\:\/\/www\.google\.com\/maps\/place\/[^\/]+\/data=\!")

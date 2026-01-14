@@ -1,28 +1,15 @@
 from dotenv import load_dotenv
 load_dotenv()
-from source.route_warps import show_errors
-from httpx import AsyncClient, Timeout
-from srsly import json_loads, write_json
-from . import GooglemapsAPIs
+from .lib.hotels import Hotels
 
 
 async def main():
 
-    googlemaps = GooglemapsAPIs()
-    googlemaps.init()
-
-    for keyword in [
-        "JL JAMIN GINTING ( TEPATNYA DI GEREJA GBKP TIGA BARU ), RT -, RW -, TITIK KOORDINAT -",
-        "JL PELABUHAN II, RT 001, RW 004, TITIK KOORDINAT -",
-        "JL BLOK MEKAR JAYA, RT 029, RW 007, TITIK KOORDINAT -",
-        "JL UMUM SALAMAN - PANCAR TEPATNYA DI DSN. BRENGKEL, RT -, RW -, TITIK KOORDINAT -7,5795019 1101325522",
-        "JL MESJID TAQWAN NO 30, RT -, RW -, TITIK KOORDINAT -",
-        "Sekitaran Rumah Pelapor",
-        "JL LUMBA LUMBA I NO. 140B, RT 02, RW 15, TITIK KOORDINAT -",
-        "JL KRG MAKKAWARI, RT -, RW -, TITIK KOORDINAT -"
-    ]:
-        print(await googlemaps.search(keyword))
-
+    hotel = Hotels()
+    hotel.init()
+    
+    # await hotel.fetch_detail("0x2dd2409b0e5e80db:0x3d410f454cdae814!-8.8036174!115.2331825!/g/1tg83ryq!VSlmab6yNeSNseMP0ImU0QY!ChlIb3RlbHMgbmVhciBCYWxpIDQtNSBzdGFykgEMcmVzb3J0X2hvdGVsqgFOEAEqCiIGaG90ZWxzKCYyHxABIhtRbThhNLa_M36ZtdbDVEX5Zxfr9TplIJsd9vkyHRACIhlob3RlbHMgbmVhciBiYWxpIDQgNSBzdGFy4AEA!Grand Hyatt Bali")
+    await hotel.search("Bali", (4, 5))
     
 
 if __name__ == "__main__":

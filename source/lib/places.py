@@ -1,3 +1,7 @@
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from .baseclass import BaseClass, re
 from json import loads
 from urllib.parse import quote_plus, unquote_plus
@@ -44,8 +48,9 @@ templatePbSearchDirectionFirst = "!4m15!1m3!1d317621.3751222036!2d106.6789595280
 templatePbSearchByLoc = "!4m12!1m3!1d4962.768160591251!2d106.75812317499056!3d-6.252769193735697!2m3!1f0!2f0!3f0!3m2!1i1920!2i961!4f13.1!7i20!10b1!12m25!1m5!18b1!30b1!31m1!1b1!34e1!2m3!5m1!6e2!20e3!4b0!10b1!12b1!13b1!16b1!17m1!3e1!20m4!5e2!6b1!8b1!14b1!46m1!1b0!96b1!19m4!2m3!1i360!2i120!4i8!20m48!2m2!1i203!2i100!3m2!2i4!5b1!6m6!1m2!1i86!2i86!1m2!1i408!2i240!7m33!1m3!1e1!2b0!3e3!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e10!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e4!1m3!1e9!2b1!3e2!2b1!9b0!22m6!1sUObTZ53yO-ecseMP4p2d4A0:6!2s1i:0,t:11886,p:UObTZ53yO-ecseMP4p2d4A0:6!7e81!12e5!17sUObTZ53yO-ecseMP4p2d4A0:171!18e15!24m108!1m32!13m9!2b1!3b1!4b1!6i1!8b1!9b1!14b1!20b1!25b1!18m21!3b1!4b1!5b1!6b1!9b1!12b1!13b1!14b1!17b1!20b1!21b1!22b1!25b1!27m1!1b0!28b0!32b1!33m1!1b1!34b0!36e1!10m1!8e3!11m1!3e1!14m1!3b0!17b1!20m2!1e3!1e6!24b1!25b1!26b1!29b1!30m1!2b1!36b1!39m3!2m2!2i1!3i1!43b1!52b1!54m1!1b1!55b1!56m1!1b1!65m5!3m4!1m3!1m2!1i224!2i298!71b1!72m22!1m8!2b1!5b1!7b1!12m4!1b1!2b1!4m1!1e1!4b1!8m10!1m6!4m1!1e1!4m1!1e3!4m1!1e4!3sother_user_google_reviews!6m1!1e1!9b1!89b1!98m3!1b1!2b1!3b1!103b1!113b1!114m3!1b1!2m1!1b1!117b1!122m1!1b1!125b0!126b1!127b1!26m4!2m3!1i80!2i92!4i8!27m4!2s-6.2527691999999995,106.7606981!4m2!3d-6.2527691999999995!4d106.7606981!30m28!1m6!1m2!1i0!2i0!2m2!1i530!2i961!1m6!1m2!1i1870!2i0!2m2!1i1920!2i961!1m6!1m2!1i0!2i0!2m2!1i1920!2i20!1m6!1m2!1i0!2i941!2m2!1i1920!2i961!34m18!2b1!3b1!4b1!6b1!8m6!1b1!3b1!4b1!5b1!6b1!7b1!9b1!12b1!14b1!20b1!23b1!25b1!26b1!37m1!1e81!42b1!47m0!49m10!3b1!6m2!1b1!2b1!7m2!1e3!2b1!8b1!9b1!10e2!50m4!2e2!3m2!1b1!3b1!67m3!7b1!10b1!14b1!69i723"
 
 from redis import StrictRedis
+from os import getenv
 
-redis = StrictRedis(host="192.168.107.50", port=6379, password="ZUycE4QoziUXQRl")
+redis = StrictRedis(host=getenv("REDIS_HOST"), port=int(getenv("REDIS_PORT")), password=getenv("REDIS_PASS") if getenv("REDIS_PASS") else None)
 
 
 class Places(BaseClass):
