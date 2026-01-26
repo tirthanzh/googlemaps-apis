@@ -1,15 +1,14 @@
 from dotenv import load_dotenv
 load_dotenv()
-from .lib.hotels import Hotels
+from .lib.reviews import Reviews
 
 
 async def main():
 
-    hotel = Hotels()
-    hotel.init()
+    review = Reviews()
+    review.init()
     
-    # await hotel.fetch_detail("0x2dd2409b0e5e80db:0x3d410f454cdae814!-8.8036174!115.2331825!/g/1tg83ryq!VSlmab6yNeSNseMP0ImU0QY!ChlIb3RlbHMgbmVhciBCYWxpIDQtNSBzdGFykgEMcmVzb3J0X2hvdGVsqgFOEAEqCiIGaG90ZWxzKCYyHxABIhtRbThhNLa_M36ZtdbDVEX5Zxfr9TplIJsd9vkyHRACIhlob3RlbHMgbmVhciBiYWxpIDQgNSBzdGFy4AEA!Grand Hyatt Bali")
-    await hotel.search("Bali", (4, 5))
+    print(await review.get_first_reviews("https://www.google.com/maps/place/Toko+Kopi+TUKU+-+SPBU+bp+Bintaro+Emerald/data=!4m7!3m6!1s0x2e69fb901973af61%3A0x5f705ee561f0b3ba!8m2!3d-6.2739779!4d106.7015509!16s%2Fg%2F11fjyx3f3l!19sChIJYa9zGZD7aS4RurPwYeVecF8?authuser=0&hl=id&rclk=1"))
     
 
 if __name__ == "__main__":
