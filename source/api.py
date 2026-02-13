@@ -35,7 +35,7 @@ hotels.init()
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="3.5.4",
+    version="3.5.5",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
