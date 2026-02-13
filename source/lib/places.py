@@ -347,8 +347,10 @@ class Places(BaseClass):
 
         return {
             "nearby": detailRequired,
-            "items": result,
+            "items": BaseClass.sort_by_distance(
+                result, detailRequired["coordinate"][0], detailRequired["coordinate"][1]),
             "size": len(result),
+            "next_cursor": None
         }
         
 
