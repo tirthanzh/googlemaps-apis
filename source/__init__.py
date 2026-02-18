@@ -1,5 +1,5 @@
 from source.lib.review_photos import ReviewPhotos
-from source.lib.places import Places
+from source.lib.places import Places, GmapsUrl
 from source.lib.reviews import Reviews
 from source.lib.suggestion import Suggestion
 

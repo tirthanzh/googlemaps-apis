@@ -21,7 +21,7 @@ from redis import asyncio as aioredis
 
 
 import os
-from . import GooglemapsAPIs
+from . import GooglemapsAPIs, GmapsUrl
 from source.lib.places import redis as redis_place
 from source.lib.user_database import UserDatabase
 from source.lib.direct import DirectController
@@ -35,7 +35,7 @@ hotels.init()
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="3.5.5",
+    version="3.5.8",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
@@ -193,18 +193,29 @@ async def route_categoryId(
 
 
 search_place_description = """
-Request body for next_cursor object.\n
-2 function in this endpoint.
-1. **search anyting with keywords**:
-    - fill: input `keyword` name of places
-    - return: list of places
-    - can have next cursor
-    - used for get all places by keyword
-2. **search specific place**:
-    - fill: input `place_specific` name/url of place, and `keyword` name of places, search places in nearby on `place_specific`
-    - return: list of places
-    - cant have next cursor, next_cusor always null
-    - used for get 20 places in nearby, place_specific is required
+fitur yang dinonaktifkan: next_cursor.
+
+fitur yang tersedia:
+
+1. `keyword` dapat di isi kata kunci atau url
+
+2. `place_specific` dapat di isi kata kunci atau url atau coordinate
+
+
+kegunaan:
+1. dapat mencari tempat berdasarkan keyword, atau url dan `place_specific` adalah nearby search
+2. nearby search untuk mencari tempat disekitar `place_specific` yang diinputkan
+
+SOP input:
+1. `keyword`:
+    - dapat berupa kata kunci namun tidak memiliki kata kunci khusus seperti "ke/di/dari" dan sebagainya contoh yang tidak boleh "Jakarta ke surabaya".
+    - dapat berupa url dengan format seperti "https://www.google.com/maps/place/The+cafe+pinggir+X/@-6.2754466,106.6846792,17z/data=!3m1!4b1!4m6!3m5!1s0x2e69fb07b613b2af:0xccc122ebeec8020d!8m2!...".
+
+2. `place_specific`:
+    - dapat berupa kata kunci seperti nama tempat.
+    - dapat berupa url dengan format seperti "https://www.google.com/maps/place/The+cafe+pinggir+X/@-6.2754466,106.6846792,17z/data=!3m1!4b1!4m6!3m5!1s0x2e69fb07b613b2af:0xccc122ebeec8020d!8m2!...".
+    - dapat berupa koordinat dengan format seperti "-6.2754466,106.6846792" <latitude,longitude>.
+
 """
 
 
@@ -329,26 +340,6 @@ async def search_hotel_route(
 ):
     return await hotels.search(near_in, (hotel_class_start, hotel_class_end))
 
-NOMAL_LINK_EXP = re.compile(r"http(s)?\:\/\/www\.google\.com\/maps\/place\/[^\/]+\/@[\-\d\.]+\,")
-UNNOMAL_LINK_EXP = re.compile(r"http(s)?\:\/\/www\.google\.com\/maps\/place\/[^\/]+\/data=\!")
-UNNOMAL_LINK_EXP2 = re.compile(r"http(s)?\:\/\/www\.google\.com\/maps\?q=")
-SHARE_GMAPS_EXP = re.compile(r"http(s)?\:\/\/maps\.app\.goo\.gl/")
-SHARE_GOOGLE_EXP = re.compile(r"http(s)?\:\/\/share\.google\/")
-EXTRACT_KEYWORD_EXP = re.compile(r"\&q\=([^&]+)")
-
-async def handle_detail_place(url: str):
-    url = url.strip()
-    if NOMAL_LINK_EXP.match(url) or UNNOMAL_LINK_EXP.match(url) or UNNOMAL_LINK_EXP2.match(url):
-        return await googlemapsapis.extractFirstHtmlSearch(url)
-    if SHARE_GMAPS_EXP.match(url):
-        url = await extract_redirect(url)
-        return await handle_detail_place(url)
-    if SHARE_GOOGLE_EXP.match(url):
-        url = await extract_redirect(url)
-        keyword = unquote_plus(EXTRACT_KEYWORD_EXP.finditer(url).__next__().group(1))
-        return await googlemapsapis.search(keyword)
-    print(url)
-    raise Exception("unimplemented")
         
 
 
@@ -360,10 +351,7 @@ async def route_detail_place(
     current_user: Annotated[User, Depends(get_current_active_user)],
     use_web_result: bool = False,
 ):
-    result = await handle_detail_place(url)
-    if len(result["items"]) == 0:
-        raise HTTPException(404, "Place Not Found")
-    return result["items"][0]
+    return await googlemapsapis.detailPlace(GmapsUrl.from_url(url))
 
 @app.get("/detail_place_v2", tags=["Place"], name="Get details of place")
 @cache(expire=86400)
@@ -373,7 +361,14 @@ async def route_detail_place_v2(
     current_user: Annotated[User, Depends(get_current_active_user)],
     use_web_result: bool = False,
 ):
-    return await googlemapsapis.extractByItemId(urlv2_or_itemId, use_web_result)
+    try:
+        item_id = next(re.finditer(r"0x.{16}:0x.{16}", urlv2_or_itemId, re.DOTALL))
+    except:
+        HTTPException(400, {"error": "invalid urlv2_or_itemId"})
+    gmaps_url = GmapsUrl.from_url("https://www.google.com/maps/place/Kedai+123+Bintaro/@-6.2717936,106.6893312,14z/data=!4m10!1m2!2m1!1scoffee+shop+!3m6!1s0x2e69fbc427e3767b:0x1f42acba2ea1c621!8m2!3d-6.2735118!4d106.6884588!15sCgtjb2ZmZWUgc2hvcFoNIgtjb2ZmZWUgc2hvcJIBC2NvZmZlZV9zaG9wmgFEQ2k5RFFVbFJRVU52WkVOb2RIbGpSamx2VDJ4V1VGcElSbWxUUmxZeFkxaGpNMkZVWkdsaU1scEpUakpHZVdSclJSQULgAQD6AQQIABA4!16s%2Fg%2F11g2xccnj0?entry=ttu&g_ep=EgoyMDI2MDIxMS4wIKXMDSoASAFQAw%3D%3D")
+    gmaps_url.item_id = item_id.group(0)
+    return await googlemapsapis.detailPlace(gmaps_url)
+
 
 
 @app.get("/search_places_by_loc", tags=["Place"], name="Search places by location")
