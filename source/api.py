@@ -35,7 +35,7 @@ hotels.init()
 
 app = FastAPI(
     title="Googlemaps APIs",
-    version="3.5.8",
+    version="3.6.0",
     description="As new endpoints are requested, it is likely that this api will be able to get all googlemaps data.</br>Contact creator <a href='https://t.me/me_tirtha' title='Tirtha, Scrapper Enginner'>Tirtha</a>",
 )
 
@@ -277,7 +277,7 @@ directcontroller = DirectController()
 )
 @cache(expire=900)
 @show_errors
-async def return_test(
+async def route_direct_location(
     current_user: Annotated[User, Depends(get_current_active_user)],
     start_location: str = Query(),
     end_location: str = Query(),
@@ -294,6 +294,22 @@ async def return_test(
     except Exception as e:
         return HTTPException(status_code=500, detail=f"Error status: {str(e)}")
 
+@app.get(
+    "/direction_summary",
+    tags=["Direct"],
+)
+@show_errors
+async def route_direction_summary(
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    origin_lat: float,
+    origin_lng: float,
+    destination_lat: float,
+    destination_lng: float
+):
+    return await googlemapsapis.summary_direction(
+        (origin_lat, origin_lng),
+        (destination_lat, destination_lng)
+    )
 
 @app.get(
     "/search_places_by_rute",

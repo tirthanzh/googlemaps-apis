@@ -2,9 +2,10 @@ from source.lib.review_photos import ReviewPhotos
 from source.lib.places import Places, GmapsUrl
 from source.lib.reviews import Reviews
 from source.lib.suggestion import Suggestion
+from source.lib.direction import Direction
 
 
-class GooglemapsAPIs(ReviewPhotos, Places, Reviews, Suggestion):
+class GooglemapsAPIs(ReviewPhotos, Places, Reviews, Suggestion, Direction):
     def __init__(self) -> None:
         super().__init__()
 
